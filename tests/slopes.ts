@@ -62,9 +62,15 @@ export const CHECKS: Record<string, Calculation[]> = {
   lookUp: [using([grid(5, 4)], (table) => lookUp(table, [2, 0, 2, 4]))], // Row 2 is used twice.
   relu: [using([grid(3, 4)], relu)],
   normalize: [using([grid(3, 4)], normalize)],
-  hideFuture: [using([grid(4, 4)], (a) => softmax(hideFuture(a)))], // On its own, it gives infinities.
+  hideFuture: [ // On its own, it gives infinities.
+    using([grid(4, 4)], (a) => softmax(hideFuture(a))),
+    using([grid(4, 4)], (a) => softmax(hideFuture(a, 0.5))),
+  ],
   softmax: [using([grid(3, 4)], softmax)],
-  surprise: [using([grid(3, 4)], (scores) => surprise(scores, [1, 3, 0]))],
+  surprise: [
+    using([grid(3, 4)], (scores) => surprise(scores, [1, 3, 0])),
+    using([grid(3, 4)], (scores) => surprise(scores, [1, 3, 0], [1, 20, 5])),
+  ],
 };
 
 /** Many operations chained together, with some grids used more than once, much as the real model will do. */

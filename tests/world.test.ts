@@ -18,13 +18,13 @@ const testing = writeStories(2, "test", 20_000);
 const all = [...practice, ...testing];
 
 // Answers worked out by hand, to make sure the checker itself can be trusted.
-const HANDOVER = "Ann took the ball to the kitchen. Ann gave the ball to Bob. Bob went to the garden.";
+const HANDOVER = "Ann took the ball to the kitchen. Ann gave the ball to Bill. Bill went to the garden.";
 const SOLVED_BY_HAND = [
   [HANDOVER, "Where is the ball?", "garden"],
-  [HANDOVER, "Who has the ball?", "Bob"],
+  [HANDOVER, "Who has the ball?", "Bill"],
   [HANDOVER, "Where is Ann?", "kitchen"],
-  ["Kim took the hat to the park. Kim gave the hat to Leo. Kim went to the office.", "Where is Leo?", "park"],
-  ["Mia took the key to the park. Mia took the cup to the garage. Raj went to the office.", "Where is the key?", "garage"],
+  ["Kim took the hat to the park. Kim gave the hat to Carl. Kim went to the office.", "Where is Carl?", "park"],
+  ["Mia took the key to the park. Mia took the cup to the garage. Brian went to the office.", "Where is the key?", "garage"],
 ];
 
 test("the checker agrees with answers worked out by hand", () => {
@@ -35,18 +35,18 @@ test("the checker agrees with answers worked out by hand", () => {
 });
 
 test("the checker notices impossible stories", () => {
-  assert.match(findMistake("Ann gave the ball to Bob.")!, /Didn't have it/);
-  assert.match(findMistake("Bob went to the park. Ann took the ball to the garden. Ann gave the ball to Bob.")!, /Not together/);
-  assert.match(findMistake("Ann took the ball to the park. Bob took the ball to the garden.")!, /Already taken/);
+  assert.match(findMistake("Ann gave the ball to Bill.")!, /Didn't have it/);
+  assert.match(findMistake("Bill went to the park. Ann took the ball to the garden. Ann gave the ball to Bill.")!, /Not together/);
+  assert.match(findMistake("Ann took the ball to the park. Bill took the ball to the garden.")!, /Already taken/);
   assert.match(findMistake("Ann went to the park. Ann went to the park.")!, /Already there/);
 });
 
 test("the world tracks the plan's example", () => {
   const world = new World();
   world.apply({ action: "took", person: "Ann", thing: "ball", place: "kitchen" });
-  world.apply({ action: "gave", person: "Ann", thing: "ball", receiver: "Bob" });
+  world.apply({ action: "gave", person: "Ann", thing: "ball", receiver: "Bill" });
   assert.equal(world.placeOfThing("ball"), "kitchen");
-  world.apply({ action: "went", person: "Bob", place: "garden" });
+  world.apply({ action: "went", person: "Bill", place: "garden" });
   assert.equal(world.placeOfThing("ball"), "garden");
   assert.equal(world.placeOf("Ann"), "kitchen");
 });

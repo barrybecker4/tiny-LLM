@@ -46,3 +46,6 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+# quick training try-outs (the real model is in /trained)
+/trained-quick/

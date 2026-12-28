@@ -4,7 +4,7 @@
 
 import { Grid } from "./grid.ts";
 
-/** Adds two grids, number by number. If b has only one row, that row is added to every row of a. */
+/** Adds two grids, number by number. If 'b' has only one row, that row is added to every row of 'a'. */
 export function add(a: Grid, b: Grid): Grid {
   check(a.columns === b.columns && (b.rows === a.rows || b.rows === 1), "add", a, b);
   const size = b.values.length;
@@ -29,7 +29,7 @@ export function scale(a: Grid, amount: number): Grid {
 
 /**
  * Matrix multiplication, where most of the work happens. Each row of the result is a blend of the rows
- * of b, and the matching row of a is the recipe: it says how much of each row of b to use.
+ * of 'b', and the matching row of 'a' is the recipe: it says how much of each row of 'b' to use.
  */
 export function multiply(a: Grid, b: Grid): Grid {
   check(a.columns === b.rows, "multiply", a, b);
@@ -51,6 +51,7 @@ export function multiply(a: Grid, b: Grid): Grid {
   for (let row = 0; row < a.rows; row++) {
     for (let k = 0; k < b.rows; k++) {
       const amount = a.values[row * b.rows + k];
+      if (amount === 0) continue; // Adding nothing takes time too. After relu, about half the numbers are 0.
       for (let column = 0; column < width; column++) {
         result.values[row * width + column] += amount * b.values[k * width + column];
       }
@@ -130,13 +131,18 @@ export function normalize(a: Grid): Grid {
   return result;
 }
 
-/** Row 1 is for word 1, row 2 for word 2, and so on. This stops each word from using the words after it. */
-export function hideFuture(scores: Grid): Grid {
+/**
+ * Row 1 is for word 1, row 2 for word 2, and so on. This stops each word from using the words after it.
+ * It can also make older words fade: a word loses `fade` points for every step back to it.
+ */
+export function hideFuture(scores: Grid, fade = 0): Grid {
   const result = new Grid(scores.rows, scores.columns, [scores], () => {
     eachCell(scores, (row, column, i) => { if (column <= row) scores.slopes[i] += result.slopes[i]; });
   });
   // A score of minus infinity becomes a chance of exactly 0 in softmax.
-  eachCell(scores, (row, column, i) => (result.values[i] = column <= row ? scores.values[i] : -Infinity));
+  eachCell(scores, (row, column, i) => {
+    result.values[i] = column <= row ? scores.values[i] - fade * (row - column) : -Infinity;
+  });
   return result;
 }
 
@@ -148,7 +154,8 @@ export function softmax(scores: Grid): Grid {
       const chances = rowOf(result, row);
       const slopes = rowOf(result, row, "slopes");
       // Raising one score takes chance away from all the others, so what matters is being above average.
-      const average = sum(slopes.map((slope, i) => slope * chances[i]));
+      let average = 0;
+      for (let i = 0; i < width; i++) average += slopes[i] * chances[i];
       for (let i = 0; i < width; i++) scores.slopes[row * width + i] += chances[i] * (slopes[i] - average);
     }
   });
@@ -159,26 +166,34 @@ export function softmax(scores: Grid): Grid {
 /**
  * The mistake we want to shrink: how surprised the model is by the right answers, averaged over all rows.
  * It is 0 if every right answer was given a chance of 1, and it grows as those chances get smaller.
+ * If some answers matter more, give each its importance, and it counts that many times in the average.
  */
-export function surprise(scores: Grid, answers: readonly number[]): Grid {
+export function surprise(scores: Grid, answers: readonly number[], importance = answers.map(() => 1)): Grid {
   if (answers.length !== scores.rows) throw new Error("Each row of scores needs exactly one right answer.");
+  const total = importance.reduce((a, b) => a + b);
   const chances = answers.map((_, row) => chancesFrom(rowOf(scores, row)));
   const result = new Grid(1, 1, [scores], () => {
     // The slope is simply the chance we gave, minus the chance we should have given: 1 if right, 0 if wrong.
     eachCell(scores, (row, column, i) => {
       const ideal = column === answers[row] ? 1 : 0;
-      scores.slopes[i] += (result.slopes[0] * (chances[row][column] - ideal)) / answers.length;
+      scores.slopes[i] += result.slopes[0] * (chances[row][column] - ideal) * (importance[row] / total);
     });
   });
-  for (const [row, answer] of answers.entries()) result.values[0] -= Math.log(chances[row][answer]) / answers.length;
+  for (const [row, answer] of answers.entries()) {
+    result.values[0] -= Math.log(chances[row][answer]) * (importance[row] / total);
+  }
   return result;
 }
 
 function chancesFrom(scores: Float64Array): Float64Array {
-  const highest = scores.reduce((a, b) => Math.max(a, b)); // Subtracting this keeps the powers from overflowing.
-  const powers = scores.map((score) => Math.exp(score - highest));
-  const total = sum(powers);
-  return powers.map((power) => power / total);
+  let highest = -Infinity;
+  for (const score of scores) highest = Math.max(highest, score);
+  const chances = new Float64Array(scores.length);
+  // Subtracting the highest score keeps the powers from overflowing.
+  for (let i = 0; i < scores.length; i++) chances[i] = scores[i] === -Infinity ? 0 : Math.exp(scores[i] - highest);
+  const total = sum(chances);
+  for (let i = 0; i < chances.length; i++) chances[i] /= total;
+  return chances;
 }
 
 function rowOf(grid: Grid, row: number, kind: "values" | "slopes" = "values"): Float64Array {
@@ -186,12 +201,17 @@ function rowOf(grid: Grid, row: number, kind: "values" | "slopes" = "values"): F
 }
 
 function sum(numbers: Float64Array): number {
-  return numbers.reduce((total, number) => total + number, 0);
+  let total = 0;
+  for (const number of numbers) total += number;
+  return total;
 }
 
 /** Visits every cell of a grid. The last number, i, is the cell's position in the grid's list of values. */
 function eachCell(grid: Grid, visit: (row: number, column: number, i: number) => void): void {
-  for (let i = 0; i < grid.values.length; i++) visit(Math.floor(i / grid.columns), i % grid.columns, i);
+  let i = 0;
+  for (let row = 0; row < grid.rows; row++) {
+    for (let column = 0; column < grid.columns; column++) visit(row, column, i++);
+  }
 }
 
 function check(fits: boolean, action: string, ...grids: Grid[]): void {

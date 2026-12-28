@@ -4,7 +4,7 @@ import { Grid } from "../model/grid.ts";
 import { Learner } from "../model/learner.ts";
 import { createRandom } from "../model/random.ts";
 import { writeStory } from "../model/stories.ts";
-import { Layer, LONGEST_TEXT, Transformer } from "../model/transformer.ts";
+import { Layer, LONGEST_TEXT, Transformer, USUAL_SHAPE } from "../model/transformer.ts";
 import { encode, END, WORDS } from "../model/words.ts";
 import { answer, chancesAfter, likeliest, rollDice, writeOn } from "../model/writer.ts";
 import { averageSurprise, writeTexts } from "./guesser.ts";
@@ -12,7 +12,7 @@ import { canRecite, practiceSameTexts, wrongGuesses } from "./memorizing.ts";
 import { attentionOfLastWord } from "./placefinder.ts";
 import { biggestDisagreement } from "./slopes.ts";
 
-const STORY = "Ann took the ball to the kitchen. Ann gave the ball to Bob. Bob went to the garden.";
+const STORY = "Ann took the ball to the kitchen. Ann gave the ball to Bill. Bill went to the garden.";
 const untrained = new Transformer(createRandom(1));
 
 /** The biggest gap between two equally long lists of numbers. */
@@ -36,7 +36,7 @@ test("the untrained model guesses at chance level", () => {
 
 test("the slopes of a whole small transformer match what really happens after a nudge", () => {
   const random = createRandom(4);
-  const model = new Transformer(random, { size: 4, layers: 2, heads: 2 });
+  const model = new Transformer(random, { size: 4, layers: 2, heads: 2, detectors: 8, fades: [1, 0] });
   // The scores normally start close to 0, which makes most slopes tiny. Bigger ones make errors easy to see.
   model.toScores.values.set(Grid.random(random, 4, WORDS.length, 1).values);
   const text = encode(`${STORY} Where is the ball? garden ${END}`);
@@ -54,10 +54,10 @@ test("no word can see the words after it", () => {
 });
 
 test("attention can't tell the order of words until positions are added", () => {
-  const model = new Transformer(createRandom(1), { size: 16, layers: 1, heads: 2 });
+  const model = new Transformer(createRandom(1), { size: 16, layers: 1, heads: 2, detectors: 16, fades: [0] });
   const gap = () => biggestGap(
-    chancesAfter(model, encode("Ann gave the ball to Bob.")),
-    chancesAfter(model, encode("Bob gave the ball to Ann.")),
+    chancesAfter(model, encode("Ann gave the ball to Bill.")),
+    chancesAfter(model, encode("Bill gave the ball to Ann.")),
   );
   assert.ok(gap() > 1e-5, `${gap()}`);
   model.positions.values.fill(0);
@@ -76,8 +76,8 @@ test("a head set by hand looks where it was told to", () => {
 test("every whole story fits, and texts or shapes that don't fit are refused", () => {
   const longest = Math.max(...writeTexts(createRandom(5), "practice", 20_000).map((text) => text.length));
   assert.ok(longest <= LONGEST_TEXT, `${longest}`);
-  assert.throws(() => untrained.scoresFor(Array(LONGEST_TEXT + 1).fill(1)), /at most 71 words/);
-  assert.throws(() => new Layer(createRandom(1), 64, 5), /5 heads can't share 64 numbers/);
+  assert.throws(() => untrained.scoresFor(Array(LONGEST_TEXT + 1).fill(1)), /at most 101 words/);
+  assert.throws(() => new Layer(createRandom(1), { ...USUAL_SHAPE, heads: 5 }), /5 heads can't share 64 numbers/);
 });
 
 test("words are picked by their chances", () => {

@@ -51,7 +51,8 @@ console.log("\n  It found the place. Now Ann moves:\n");
 showAttention("Ann took the ball to the kitchen. Ann went to the park. Where is Ann?");
 console.log(`
   It found both places, but it can't tell which came last. Attention sees a pile of words, not a line of
-  them. That is why the model adds a marker for each position to the word's meaning.
+  them. That is why the model adds a marker for each position to the word's meaning. Most of its heads also
+  let older words fade, because in a story the latest news is what counts.
 
   The real model has ${model.layers.flatMap((layer) => layer.heads).length} heads. Nobody tells them what to look for. They have to find that out by learning.
 
@@ -88,7 +89,7 @@ console.log(`
   Questions answered correctly about 300 stories it has never seen: ${percent(shareCorrect(unseen))}
 
   Remembering is not understanding. To answer questions about new stories, it needs to practice on so many
-  different ones that learning them by heart no longer works.
+  different ones that learning them by heart no longer works. To do that, run: npm run train
 `);
 
 function showAttention(text: string): void {

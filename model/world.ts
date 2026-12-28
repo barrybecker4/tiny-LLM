@@ -1,6 +1,6 @@
 // The tiny world: who and what exists, what can happen, and what is true afterward.
 
-export const PEOPLE = ["Ann", "Bob", "Kim", "Leo", "Mia", "Omar", "Raj", "Zoe"] as const;
+export const PEOPLE = ["Ann", "Bill", "Kim", "Barry", "Mia", "Brian", "Shanna", "Carl", "Zoe", "Veronica"] as const;
 export const PLACES = ["bedroom", "garage", "garden", "hallway", "kitchen", "library", "office", "park"] as const;
 export const THINGS = ["apple", "ball", "book", "cup", "hat", "key", "lamp", "phone"] as const;
 

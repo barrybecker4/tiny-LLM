@@ -24,7 +24,7 @@ export class Learner {
   /** Moves every number a little, by roughly stepSize, then clears the slopes ready for the next mistake. */
   nudge(stepSize: number): void {
     this.steps++;
-    // The averages start at 0, which makes them too small at first. Dividing by these corrects for that.
+    // The averages start at 0, which makes them too small at first. Dividing by this corrects for that.
     const slopeStart = 1 - 0.9 ** this.steps;
     const squareStart = 1 - 0.999 ** this.steps;
     for (const { grid, slope, square } of this.memories) {

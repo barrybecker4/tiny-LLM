@@ -57,7 +57,12 @@ test("operations give the results worked out by hand", () => {
   assertClose(normalize(gridOf([1, 3], [5, 5])).values, [-1, 1, 0, 0]);
   assertClose(softmax(gridOf([0, Math.log(3)], [1000, 1000])).values, [0.25, 0.75, 0.5, 0.5]);
   assertClose(softmax(hideFuture(gridOf([1, 9], [2, 2]))).values, [1, 0, 0.5, 0.5]);
+  assertClose(softmax(hideFuture(gridOf([9, 9], [2, 2]), Math.log(3))).values, [1, 0, 0.25, 0.75]);
   assertClose(surprise(gridOf([0, 0, 0, 0]), [2]).values, [Math.log(4)]);
+  // The first answer has a chance of 1/2 and the second 1/4. Counting the second three times moves the average.
+  const scores = gridOf([0, 0], [0, Math.log(3)]);
+  assertClose(surprise(scores, [0, 0]).values, [Math.log(8) / 2]);
+  assertClose(surprise(scores, [0, 0], [1, 3]).values, [(Math.log(2) + 3 * Math.log(4)) / 4]);
 });
 
 test("grids of the wrong size are refused", () => {
