@@ -32,7 +32,7 @@ recognize Node's built-in names, such as `process`. It also lets you check the t
 
 Everything that counts toward the 1,000 lines is in `model/`, which uses no libraries. Read it in this order:
 
-1. `model/world.ts`: who exists, what can happen, and what is true afterwards.
+1. `model/world.ts`: who exists, what can happen, and what is true afterward.
 2. `model/stories.ts`: writes random stories and questions, and keeps test stories separate from practice stories.
 3. `model/words.ts`: turns words into numbers and back.
 4. `model/random.ts`: random choices that can be repeated exactly.

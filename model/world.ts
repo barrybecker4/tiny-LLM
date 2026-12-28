@@ -1,4 +1,4 @@
-// The tiny world: who and what exists, what can happen, and what is true afterwards.
+// The tiny world: who and what exists, what can happen, and what is true afterward.
 
 export const PEOPLE = ["Ann", "Bob", "Kim", "Leo", "Mia", "Omar", "Raj", "Zoe"] as const;
 export const PLACES = ["bedroom", "garage", "garden", "hallway", "kitchen", "library", "office", "park"] as const;
