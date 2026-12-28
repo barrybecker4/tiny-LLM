@@ -69,6 +69,29 @@ something: no shortcut gets much more than half of those right. The model also s
 the practice side of the split, so it isn't leaning on stories it remembers. It does still make mistakes.
 `npm run score` shows some.
 
+## Watch it think
+
+Run `npm run explore` and open the address it prints. Type a story, or press "New story", and pick a question. The page
+runs the real trained model in your browser, not an imitation, and shows two things for every word it reads:
+
+- **Where the word looks.** The highlighter marks the earlier words it collects information from. You see one layer at a
+  time, with its eight heads blended together or one by one.
+- **What the model would guess next** if it had to stop after that layer. In the first story on the page, it favors the
+  kitchen for two layers. In the third, it finds out that the ball is in the garden.
+
+That is no lucky example. Here is how often the right answer is already on top, on 3,000 more test stories:
+
+| | Where is Ann? | Who has the ball? | Where is the ball? |
+|---|---|---|---|
+| Before layer 1 | 13.0% | 0.0% | 12.4% |
+| After layer 1 | 26.6% | 8.4% | 34.3% |
+| After layer 2 | 96.7% | 98.0% | 53.8% |
+| After layer 3 | 99.3% | 100.0% | 96.5% |
+| After layer 4 | 99.3% | 100.0% | 97.5% |
+
+After two layers, the model nearly always knows where people are and who has what. Finding a thing takes both, so that has
+to wait for the third layer. Before that, it does barely better than the best lazy shortcut.
+
 ## The saved model
 
 Training is slow, but it only has to happen once. The trained model is saved in `trained/`, and every program that needs
@@ -88,6 +111,7 @@ npm run learning      # see how a nudge shrinks a mistake, and watch a very simp
 npm run transformer   # meet the untrained model, see attention at work, and watch it memorize ten stories
 npm run score         # see how the trained model learned, what it scores, and what it gets wrong
 npm run ask "Ann took the ball to the kitchen. Ann gave the ball to Bill. Where is the ball?"
+npm run explore       # watch the trained model think, in your browser
 npm run train         # train the model again from nothing, which takes about 50 minutes on 4 cores
 npm run train more    # keep training the saved model, with 100,000 more stories
 npm run train 5000    # a quick try-out, saved separately. This is too little practice to answer well
@@ -110,12 +134,16 @@ Everything that counts toward the 1,000 lines is in `model/`, which uses no libr
 7. `model/learner.ts`: nudges the numbers to shrink the mistake.
 8. `model/transformer.ts`: the model itself, from words to a score for every possible next word.
 9. `model/writer.ts`: writes text and answers questions, one word at a time.
-10. `model/training.ts`: the training loop.
-11. `model/team.ts`: shares the work of training among several processor cores.
-12. `model/scorecard.ts`: the share of right answers for each kind of question.
-13. `model/snapshot.ts`: packs a whole model into text, and opens it again.
+10. `model/recorder.ts`: keeps what happens inside the model while it reads, so that we can watch.
+11. `model/training.ts`: the training loop.
+12. `model/team.ts`: shares the work of training among several processor cores.
+13. `model/scorecard.ts`: the share of right answers for each kind of question.
+14. `model/snapshot.ts`: packs a whole model into text, and opens it again.
 
 The `trained/` folder holds the trained model, with snapshots from along the way that show how it learned.
+
+The `explorer/` folder is the web page. `explorer/thought.ts` picks the numbers for one moment out of a recording, and
+`story.ts`, `stages.ts` and `heads.ts` draw them. `explorer/serve.ts` hands the files to your browser.
 
 The `tests/` folder has a separate checker that works out each answer again from the text alone, and the lazy
 shortcuts that a real understanding has to beat. It also checks every slope by really making the nudge, and has the

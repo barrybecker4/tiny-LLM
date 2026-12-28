@@ -10,6 +10,7 @@
     "train": "node demos/train.ts",
     "score": "node demos/score.ts",
     "ask": "node demos/ask.ts",
+    "explore": "node --disable-warning=ExperimentalWarning explorer/serve.ts",
     "test": "node --test \"tests/*.test.ts\"",
     "typecheck": "tsc"
   },

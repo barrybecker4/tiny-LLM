@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { test } from "node:test";
+import { openTrained, TRAINED } from "../demos/trained.ts";
+import { fileFor } from "../explorer/serve.ts";
+import { check, fixCapitals, questionsAbout, splitQuestion, unknownWords } from "../explorer/text.ts";
+import { bestGuesses, settlesAt, shares, type Thought } from "../explorer/thought.ts";
+import { createRandom } from "../model/random.ts";
+import { record } from "../model/recorder.ts";
+import { writeStory } from "../model/stories.ts";
+import { Transformer } from "../model/transformer.ts";
+import { encode, WORDS } from "../model/words.ts";
+import { answer, chancesAfter } from "../model/writer.ts";
+import { answerFromText, findMistake } from "./checker.ts";
+
+const noModel = !existsSync(new URL("milestones.json", TRAINED)) && "there is no trained model yet: npm run train";
+
+function thinkAbout(model: Transformer, text: string): Thought {
+  const words = encode(text);
+  return { words, recording: record(model, words), from: words.length - 1, layer: model.layers.length };
+}
+
+test("the explorer gives the same answers as the command line, on test stories", { skip: noModel }, () => {
+  const model = openTrained();
+  const random = createRandom(7);
+  for (let i = 0; i < 150; i++) {
+    const { text, question } = writeStory(random, "test");
+    const thought = thinkAbout(model, `${text} ${question}`);
+    const [best] = bestGuesses(thought, thought.layer, 1);
+    assert.equal(best.word, answer(model, text, question));
+    assert.equal(best.chance, Math.max(...chancesAfter(model, thought.words)));
+  }
+});
+
+test("attention always adds up to 100%, and never goes to later words", () => {
+  const model = new Transformer(createRandom(1));
+  const thought = thinkAbout(model, "Ann took the ball to the kitchen. Where is Ann?");
+  for (let from = 0; from < thought.words.length; from++) {
+    for (let layer = 1; layer <= model.layers.length; layer++) {
+      for (const head of [undefined, 0, 7]) {
+        const all = shares({ ...thought, from, layer, head });
+        assert.ok(Math.abs(all.reduce((total, share) => total + share) - 1) < 1e-9);
+        assert.ok(all.slice(from + 1).every((share) => share === 0));
+      }
+    }
+  }
+  assert.ok(shares({ ...thought, layer: 0 }).every((share) => share === 0));
+});
+
+test("the answer keeps the lead from the layer where it settles", { skip: noModel }, () => {
+  const model = openTrained();
+  const random = createRandom(8);
+  for (let i = 0; i < 30; i++) {
+    const { text, question } = writeStory(random, "test");
+    const thought = thinkAbout(model, `${text} ${question}`);
+    const best = (layer: number) => bestGuesses(thought, layer, 1)[0].word;
+    const settled = settlesAt(thought);
+    for (let layer = settled; layer <= thought.layer; layer++) assert.equal(best(layer), best(thought.layer));
+    if (settled > 0) assert.notEqual(best(settled - 1), best(thought.layer));
+  }
+});
+
+test("typed text is checked and forgiven where possible", () => {
+  assert.equal(fixCapitals("ann WENT to The park. where is ann?"), "Ann went to the park. Where is Ann?");
+  assert.deepEqual(unknownWords("Suzie took the cane, to Suzie."), ["Suzie", "cane", ","]);
+  assert.deepEqual(splitQuestion("Ann went to the park. Where is Ann?"), { story: "Ann went to the park.", question: "Where is Ann?" });
+  assert.deepEqual(splitQuestion("Ann went to the park."), { story: "Ann went to the park.", question: "" });
+  assert.deepEqual(check("Ann went to the park. Where is Ann?"), { answer: "park" });
+  assert.ok("problem" in check("Ann went to the park. Where is Zoe?"));
+  assert.ok("problem" in check("Ann gave the ball to Bill. Where is the ball?"));
+});
+
+test("every suggested question has an answer", () => {
+  const random = createRandom(9);
+  for (let i = 0; i < 500; i++) {
+    const { text } = writeStory(random, "test");
+    assert.equal(findMistake(text), undefined);
+    const questions = questionsAbout(text);
+    assert.ok(questions.length > 0);
+    for (const question of questions) assert.ok(WORDS.includes(answerFromText(text, question)));
+  }
+});
+
+test("the browser gets everything the page needs, and nothing else", () => {
+  const visited = new Set<string>();
+  const visit = (path: string) => {
+    if (visited.has(path)) return;
+    visited.add(path);
+    const file = fileFor(path);
+    assert.ok(file, `${path} is missing`);
+    const links = [...file.content.matchAll(/(?:from|import|src=|href=)\s*"([^":]+)"/g)].map(([, link]) => link);
+    // Browsers don't have Node's own modules, such as node:fs.
+    assert.doesNotMatch(file.content, /from "node:/, path);
+    for (const link of links) visit(new URL(link, `http://localhost${path}`).pathname);
+  };
+  visit("/explorer/index.html");
+  assert.ok(visited.has("/model/transformer.ts") && visited.has("/explorer/style.css"));
+  for (const path of ["/package.json", "/.git/config", "/model/../package.json", "/trained/missing.json"]) {
+    assert.equal(fileFor(path), undefined, path);
+  }
+});

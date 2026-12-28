@@ -56,11 +56,21 @@ export class Transformer {
 
   /** Row = a word it has read. Column = a word that might come right after it. */
   scoresFor(words: readonly number[]): Grid {
+    return this.score(this.stages(words).at(-1)!);
+  }
+
+  /** One row of numbers for each word, at every stage: first before any layer, then after each one. */
+  stages(words: readonly number[]): Grid[] {
     if (words.length > LONGEST_TEXT) throw new Error(`A text can have at most ${LONGEST_TEXT} words.`);
     // Attention sees a pile of words, not a line of them. Unless we add each word's position to its
     // meaning, "Ann gave the ball to Bill" and "Bill gave the ball to Ann" would look nearly the same.
-    let rows = add(lookUp(this.meanings, words), lookUp(this.positions, [...words.keys()]));
-    for (const layer of this.layers) rows = layer.process(rows);
+    const stages = [add(lookUp(this.meanings, words), lookUp(this.positions, [...words.keys()]))];
+    for (const layer of this.layers) stages.push(layer.process(stages.at(-1)!));
+    return stages;
+  }
+
+  /** The last step: turns each word's row into a score for every word that might come next. */
+  score(rows: Grid): Grid {
     return multiply(normalize(rows), this.toScores);
   }
 

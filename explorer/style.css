@@ -1,0 +1,144 @@
+/* Two colors carry meaning everywhere: the yellow highlighter is where the model looks, and blue is what it answers. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#ffffff, #17181c);
+  --ink: light-dark(#1b1c20, #f1f0ec);
+  --quiet: light-dark(#5c5e66, #a9abb3);
+  --line: light-dark(#dedfe3, #383a42);
+  --band: light-dark(#ffd44d, #3b2f0b);
+  --field: light-dark(#ffffff, #1f1b0f);
+  --marker: light-dark(#ffb800, #d99a00);
+  --answer: light-dark(#1f4fe0, #86a6ff);
+  --on-answer: light-dark(#ffffff, #10131c);
+  --wrong: light-dark(#b3261e, #ff9d94);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+* { box-sizing: border-box; min-width: 0; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 16px/1.5 "Avenir Next", Avenir, "Segoe UI", "Noto Sans", sans-serif;
+}
+h1, h2, p, dl, ol { margin: 0; }
+h1 { font-size: clamp(30px, 4vw, 42px); line-height: 1.05; font-weight: 700; }
+h2 { font-size: 21px; line-height: 1.25; font-weight: 700; }
+[hidden] { display: none !important; }
+
+button, textarea { font: inherit; color: inherit; }
+button {
+  min-height: 40px; padding: 6px 14px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 20px; background: var(--page);
+}
+button:hover { border-color: var(--ink); }
+:focus-visible { outline: 3px solid var(--answer); outline-offset: 2px; }
+
+/* The band at the top, where you write */
+header { background: var(--band); }
+header, main { padding: 28px max(20px, calc((100vw - 1200px) / 2)); }
+header > p:first-of-type { max-width: 66ch; margin: 8px 0 18px; }
+label { display: block; font-weight: 600; margin-bottom: 6px; }
+textarea {
+  display: block; width: 100%; padding: 12px 14px; resize: vertical; field-sizing: content; min-height: 76px;
+  font-size: 18px; border: 2px solid var(--ink); border-radius: 10px; background: var(--field);
+}
+#problem { margin-top: 8px; font-weight: 600; }
+#problem:empty { display: none; }
+.asking { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+#ask-label { font-weight: 600; }
+#questions { display: flex; flex-wrap: wrap; gap: 8px; }
+header button { background: var(--field); border-color: transparent; }
+header button[aria-pressed="true"] { background: var(--ink); color: var(--page); }
+#new-story { margin-left: auto; background: none; border-color: var(--ink); font-weight: 600; }
+details { margin-top: 12px; }
+summary { cursor: pointer; font-weight: 600; width: fit-content; }
+#word-bank { display: grid; gap: 8px; margin-top: 10px; }
+#word-bank div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#word-bank span { width: 72px; font-weight: 600; }
+#word-bank button { min-height: 34px; padding: 3px 11px; }
+
+/* The story, with the words it looks at highlighted */
+main { display: grid; grid-template: "story guesses" auto "heads guesses" 1fr "notes notes" auto / minmax(0, 1.55fr) minmax(0, 1fr); gap: 32px 48px; }
+.picture { grid-area: story; }
+.ladder { grid-area: guesses; }
+.heads { grid-area: heads; }
+.notes { grid-area: notes; border-top: 1px solid var(--line); padding-top: 26px; }
+#narration { margin-top: 6px; min-height: 3em; }
+#story { position: relative; margin-top: 6px; }
+#story svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+#story path { fill: none; stroke: var(--marker); stroke-linecap: round; }
+.sentence { position: relative; display: flex; flex-wrap: wrap; column-gap: 3px; }
+.word {
+  position: relative; min-height: 0; margin-top: 28px; padding: 3px 6px; font-size: 25px; line-height: 1.3;
+  border: 0; border-radius: 6px;
+  background: color-mix(in srgb, var(--marker) calc(var(--ink-amount) * 100%), transparent);
+}
+.word:hover { box-shadow: inset 0 0 0 1px var(--quiet); }
+.word[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--answer); }
+.word.later { color: var(--quiet); opacity: .55; }
+.word::before { /* the share of attention, above the word */
+  content: attr(data-share); position: absolute; left: 0; right: 0; bottom: 100%;
+  font-size: 13px; line-height: 17px; text-align: center; color: var(--ink); opacity: 0;
+}
+.word.much::before, .word:hover::before, .word:focus-visible::before { opacity: 1; }
+#next {
+  align-self: end; margin-left: 8px; padding: 3px 12px; font-size: 25px; line-height: 1.3; font-weight: 700;
+  border-radius: 6px; background: var(--answer); color: var(--on-answer);
+}
+.hint { margin-top: 26px; font-size: 14px; color: var(--quiet); }
+
+/* The best guesses, from before the first layer to after the last */
+.ladder-top { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+#play { flex: none; background: var(--ink); color: var(--page); border-color: var(--ink); font-weight: 600; }
+#stages { list-style: none; padding: 0; margin-top: 12px; }
+#stages button {
+  display: block; width: 100%; padding: 8px 12px 10px; text-align: left; border-radius: 10px; border: 2px solid transparent;
+}
+#stages button:hover { border-color: var(--line); }
+#stages button[aria-current="step"] { border-color: var(--ink); }
+.stage-name { display: flex; justify-content: space-between; font-size: 14px; color: var(--quiet); }
+.stage-name b { color: var(--answer); font-weight: 600; }
+.guess { display: grid; grid-template-columns: 84px 1fr 46px; gap: 8px; align-items: center; font-size: 15px; line-height: 21px; }
+.guess i { display: block; height: 10px; border-radius: 0 4px 4px 0; background: var(--quiet); opacity: .5; width: calc(var(--chance) * 100%); min-width: 1px; }
+.guess span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.guess.final { font-weight: 700; }
+.guess.final i { background: var(--answer); opacity: 1; }
+#verdict { margin: 10px 14px 0; }
+#verdict.wrong strong { color: var(--wrong); }
+
+/* The heads, each with a small copy of the story */
+.heads p, .notes dd { max-width: 75ch; }
+.heads p { margin-top: 6px; }
+#heads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+#heads button { padding: 10px 12px; text-align: left; border-radius: 10px; }
+#heads button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); border-color: var(--ink); }
+.mini { display: grid; gap: 3px; margin: 8px 0; }
+.mini div { display: flex; gap: 2px; }
+.mini i {
+  height: 8px; flex: 0 1 calc(var(--length) * 5px); border-radius: 2px;
+  background: color-mix(in srgb, var(--marker) calc(var(--ink-amount) * 100%), var(--line));
+}
+.mini i.from { box-shadow: 0 0 0 2px var(--answer); }
+.mini i.later { opacity: .35; }
+#heads small { display: block; font-size: 14px; line-height: 1.35; color: var(--quiet); }
+
+.notes dl { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 48px; margin-top: 14px; }
+dt { font-weight: 700; }
+dd { margin: 0; }
+#loading { padding: 24px 20px; text-align: center; }
+
+@media (max-width: 860px) {
+  main { grid-template: "story" "guesses" "heads" "notes" / minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .word, #next { font-size: 18px; }
+  .word { padding-inline: 4px; }
+  #heads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .notes dl { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .word, .mini i { transition: background-color .35s; }
+  .guess i { transition: width .35s; }
+}

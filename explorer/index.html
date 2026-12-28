@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Follow a thought</title>
+<meta name="viewport" content="width=device-width">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23ffc628'/%3E%3Cpath d='M4 11q4-9 8 0' fill='none' stroke='%231b1c20' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.ts"></script>
+</head>
+<body>
+<header>
+  <h1>Follow a thought</h1>
+  <p>This tiny language model reads a story and works out the answer to a question. Ask it something, then watch
+    it look back through the story, layer by layer, until it knows.</p>
+
+  <label for="text">Your story, ending with a question</label>
+  <textarea id="text" rows="3" spellcheck="false" autocomplete="off"></textarea>
+  <p id="problem" role="status"></p>
+
+  <div class="asking">
+    <span id="ask-label">Ask</span>
+    <div id="questions" role="group" aria-labelledby="ask-label"></div>
+    <button id="new-story">New story</button>
+  </div>
+
+  <details id="known">
+    <summary>Words you can use</summary>
+    <p>These are the only words the model has ever seen. It knows three kinds of sentences:
+      <em>Ann went to the park. Ann took the ball to the park. Ann gave the ball to Bill.</em></p>
+    <div id="word-bank"></div>
+  </details>
+</header>
+
+<main id="thinking" hidden>
+  <section class="picture" aria-labelledby="where-title">
+    <h2 id="where-title"></h2>
+    <p id="narration" aria-live="polite"></p>
+    <div id="story"></div>
+    <p class="hint">Click any word to look from there. Or use the arrow keys: left and right change the word, up and
+      down change the layer.</p>
+  </section>
+
+  <section class="ladder" aria-labelledby="guess-title">
+    <div class="ladder-top">
+      <h2 id="guess-title"></h2>
+      <button id="play">Watch it think</button>
+    </div>
+    <ol id="stages"></ol>
+    <p id="verdict"></p>
+  </section>
+
+  <section class="heads" aria-labelledby="heads-title">
+    <h2 id="heads-title"></h2>
+    <p>Every layer has 8 heads, and each looks back in its own way. Nobody told them what to look for. The big picture
+      blends them all equally. Click a head to see what it sees alone.</p>
+    <div id="heads"></div>
+  </section>
+
+  <section class="notes">
+    <h2>What am I looking at?</h2>
+    <dl>
+      <div><dt>The highlighter</dt>
+      <dd>Shows <strong>attention</strong>: which earlier words a word collects information from, and how much. It always
+        adds up to 100%. A word can look at itself, but never at the words after it.</dd></div>
+      <div><dt>A layer</dt>
+      <dd>One round of thinking. Each word looks back, then processes what it found. The next layer starts from there,
+        so a word like “garden” may already carry news it collected from other words.</dd></div>
+      <div><dt>The guesses</dt>
+      <dd>After every layer but the last, these are a peek: we ask the model for its answer before it has
+        finished. Really, it answers only after the last layer.</dd></div>
+      <div><dt>Be careful</dt>
+      <dd>Seeing where a model looks is a clue to how it thinks, not proof. Some heads look at words that turn out not to
+        matter.</dd></div>
+    </dl>
+  </section>
+</main>
+<p id="loading">Opening the trained model…</p>
+</body>
+</html>

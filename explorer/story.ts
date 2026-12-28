@@ -1,0 +1,80 @@
+// Draws the story, one sentence on each line, and highlights the words that a word looks at.
+
+import { WORDS } from "../model/words.ts";
+import { find, make, percent } from "./page.ts";
+import { bestGuesses, inkFor, mostSeen, shares, type Thought } from "./thought.ts";
+
+const story = find("story");
+const next = make("span");
+next.id = "next";
+const beams = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+beams.setAttribute("aria-hidden", "true");
+let words: HTMLButtonElement[] = [];
+let shown: Thought | undefined;
+
+/** Splits the positions of the words into sentences. Each ends with a period or a question mark. */
+export function sentencesOf(numbers: readonly number[]): number[][] {
+  const sentences: number[][] = [[]];
+  numbers.forEach((number, i) => {
+    sentences.at(-1)!.push(i);
+    if (/[.?]/.test(WORDS[number]) && i < numbers.length - 1) sentences.push([]);
+  });
+  return sentences;
+}
+
+/** Puts a new text on the page. `choose` is called with a word's position when someone clicks it. */
+export function buildStory(numbers: readonly number[], choose: (position: number) => void): void {
+  words = numbers.map((number, i) => {
+    const word = make("button", "word", WORDS[number]);
+    word.type = "button";
+    word.addEventListener("click", () => choose(i));
+    return word;
+  });
+  const lines = sentencesOf(numbers).map((sentence) => make("div", "sentence", ...sentence.map((i) => words[i])));
+  lines.at(-1)!.append(next);
+  story.replaceChildren(beams, ...lines);
+}
+
+/** Shows one moment: the attention in one layer, and the guess that follows it. */
+export function drawStory(thought: Thought): void {
+  shown = thought;
+  const all = shares(thought);
+  const top = new Set(mostSeen(all, 3));
+  words.forEach((word, i) => {
+    word.style.setProperty("--ink-amount", String(inkFor(all[i])));
+    word.dataset.share = i <= thought.from && thought.layer > 0 ? percent(all[i]) : "";
+    word.classList.toggle("much", all[i] >= 0.05 && top.has(i));
+    word.classList.toggle("later", i > thought.from);
+    word.setAttribute("aria-pressed", String(i === thought.from));
+  });
+  next.hidden = thought.from !== words.length - 1;
+  next.textContent = bestGuesses(thought, thought.layer, 1)[0].word;
+  drawBeams(all, thought.from);
+}
+
+/** Draws a line to every word that gets at least 5% of the attention. More attention makes a wider line. */
+function drawBeams(all: Float64Array, from: number): void {
+  const corner = story.getBoundingClientRect();
+  const place = (i: number) => {
+    const box = words[i].getBoundingClientRect();
+    const [x, top, bottom] = [box.left + box.width / 2 - corner.left, box.top - corner.top, box.bottom - corner.top];
+    return { x, top, bottom };
+  };
+  const start = place(from);
+  beams.replaceChildren(...[...all.keys()].filter((i) => i !== from && all[i] >= 0.05).map((i) => {
+    const end = place(i);
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    // Words on the same line are joined by a dip below it. Others are joined from the top of one to the bottom of the other.
+    const sameLine = Math.abs(end.top - start.top) < 4;
+    const bend = sameLine ? 22 : (start.top - end.bottom) / 2;
+    path.setAttribute("d", sameLine
+      ? `M${start.x} ${start.bottom} C${start.x} ${start.bottom + bend} ${end.x} ${end.bottom + bend} ${end.x} ${end.bottom}`
+      : `M${start.x} ${start.top} C${start.x} ${start.top - bend} ${end.x} ${end.bottom + bend} ${end.x} ${end.bottom}`);
+    path.style.strokeWidth = String(2 + all[i] * 10);
+    path.style.opacity = String(0.6 + all[i] * 0.4);
+    return path;
+  }));
+}
+
+// The words move when the window changes size, so the lines have to follow.
+new ResizeObserver(() => { if (shown) drawBeams(shares(shown), shown.from); }).observe(story);
