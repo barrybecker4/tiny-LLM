@@ -47,8 +47,8 @@ export function writeTexts(random: Random, set: StorySet, count: number): number
   });
 }
 
-/** Average surprise per word over many texts. */
-export function averageSurprise(guesser: Guesser, texts: number[][]): number {
+/** Average surprise per word over many texts, for anything that guesses next words. */
+export function averageSurprise(guesser: Pick<Guesser, "surpriseAt">, texts: number[][]): number {
   let total = 0;
   let words = 0;
   for (const text of texts) {

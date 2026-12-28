@@ -78,7 +78,8 @@ console.log(`
   ${ramble(guesser, random, 40)}
 
   It has picked up which words can sit side by side, but it can't follow a story. After "?" it makes the
-  same guesses whatever happened before. To answer, a model has to look back. That is what phase 3 adds.
+  same guesses whatever happened before. To answer, a model has to look back. That is what the transformer
+  adds. To see it, run: npm run transformer
 `);
 
 /** Writes one word at a time, choosing each by the chances the guesser gives after the word before it. */
