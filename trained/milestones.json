@@ -1,0 +1,145 @@
+[
+  {
+    "file": "after-000000.json",
+    "practiced": 0,
+    "minutes": 0,
+    "surprise": null,
+    "scores": {
+      "where is person": 0.025,
+      "who has thing": 0.057971014492753624,
+      "where is thing": 0.0051813471502590676
+    }
+  },
+  {
+    "file": "after-000504.json",
+    "practiced": 504,
+    "minutes": 0.2,
+    "surprise": 3.5821392763996243,
+    "scores": {
+      "where is person": 0.13,
+      "who has thing": 0,
+      "where is thing": 0.15544041450777202
+    }
+  },
+  {
+    "file": "after-001000.json",
+    "practiced": 1000,
+    "minutes": 0.3,
+    "surprise": 3.2162878323396114,
+    "scores": {
+      "where is person": 0.175,
+      "who has thing": 0,
+      "where is thing": 0.15025906735751296
+    }
+  },
+  {
+    "file": "after-002000.json",
+    "practiced": 2000,
+    "minutes": 0.6,
+    "surprise": 2.324518539421302,
+    "scores": {
+      "where is person": 0.135,
+      "who has thing": 0.13043478260869565,
+      "where is thing": 0.15544041450777202
+    }
+  },
+  {
+    "file": "after-005000.json",
+    "practiced": 5000,
+    "minutes": 1.1,
+    "surprise": 1.6708658867763215,
+    "scores": {
+      "where is person": 0.365,
+      "who has thing": 0.12560386473429952,
+      "where is thing": 0.37823834196891193
+    }
+  },
+  {
+    "file": "after-010000.json",
+    "practiced": 10000,
+    "minutes": 2.1,
+    "surprise": 1.3115515946703948,
+    "scores": {
+      "where is person": 0.42,
+      "who has thing": 0.07246376811594203,
+      "where is thing": 0.5233160621761658
+    }
+  },
+  {
+    "file": "after-020000.json",
+    "practiced": 20000,
+    "minutes": 3.8,
+    "surprise": 1.1526713844448226,
+    "scores": {
+      "where is person": 0.4,
+      "who has thing": 0.6038647342995169,
+      "where is thing": 0.5233160621761658
+    }
+  },
+  {
+    "file": "after-040000.json",
+    "practiced": 40000,
+    "minutes": 7.2,
+    "surprise": 0.8319583411104828,
+    "scores": {
+      "where is person": 0.895,
+      "who has thing": 0.7294685990338164,
+      "where is thing": 0.533678756476684
+    }
+  },
+  {
+    "file": "after-080000.json",
+    "practiced": 80000,
+    "minutes": 13.8,
+    "surprise": 0.5100874107677237,
+    "scores": {
+      "where is person": 0.945,
+      "who has thing": 0.966183574879227,
+      "where is thing": 0.6373056994818653
+    }
+  },
+  {
+    "file": "after-120000.json",
+    "practiced": 120000,
+    "minutes": 20.5,
+    "surprise": 0.3332728277172509,
+    "scores": {
+      "where is person": 0.965,
+      "who has thing": 0.9855072463768116,
+      "where is thing": 0.8963730569948186
+    }
+  },
+  {
+    "file": "after-160000.json",
+    "practiced": 160000,
+    "minutes": 27.2,
+    "surprise": 0.28341469981349593,
+    "scores": {
+      "where is person": 0.985,
+      "who has thing": 1,
+      "where is thing": 0.9015544041450777
+    }
+  },
+  {
+    "file": "after-240000.json",
+    "practiced": 240000,
+    "minutes": 40.5,
+    "surprise": 0.2565731059521503,
+    "scores": {
+      "where is person": 0.985,
+      "who has thing": 1,
+      "where is thing": 0.9740932642487047
+    }
+  },
+  {
+    "file": "after-300000.json",
+    "practiced": 300000,
+    "minutes": 50.8,
+    "surprise": 0.240264887691425,
+    "scores": {
+      "where is person": 1,
+      "who has thing": 1,
+      "where is thing": 0.9792746113989638
+    }
+  }
+]

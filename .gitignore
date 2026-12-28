@@ -49,3 +49,4 @@ next-env.d.ts
 
 # quick training try-outs (the real model is in /trained)
 /trained-quick/
+/trained-unfinished/

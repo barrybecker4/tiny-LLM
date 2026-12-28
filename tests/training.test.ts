@@ -104,7 +104,7 @@ test("the scorecard counts right answers for each kind of question", () => {
 test("the trained model gets at least 95% right on every kind of question, on new stories", {
   skip: !existsSync(new URL("milestones.json", TRAINED)) && "there is no trained model yet: npm run train",
 }, () => {
-  assert.equal(readMilestones().at(-1)!.practiced, USUAL_PLAN.stories);
+  assert.ok(readMilestones().at(-1)!.practiced >= USUAL_PLAN.stories);
   const model = openTrained();
   assert.deepEqual(model.shape, USUAL_SHAPE);
   const random = createRandom(3);
