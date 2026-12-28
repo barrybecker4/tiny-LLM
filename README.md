@@ -15,6 +15,13 @@ The world has 8 people, 8 places, 8 things, and only three things that can happe
 
 The program keeps track of what is true, so every question comes with the right answer.
 
+## How it learns
+
+A model is a big pile of adjustable numbers, and it starts out with random ones. To learn, it guesses the next word
+of a story and measures how surprised it was by the real one. Then it works backward through its own calculation to
+find each number's **slope**: would raising this number make the mistake bigger or smaller, and by how much? Finally,
+it nudges every number a little in the direction that shrinks the mistake. Then it does that again, thousands of times.
+
 ## Try it
 
 You need [Node](https://nodejs.org) 22.18 or newer. There is nothing else to install to run these.
@@ -22,7 +29,8 @@ You need [Node](https://nodejs.org) 22.18 or newer. There is nothing else to ins
 ```
 npm run world      # print some stories, and see how well lazy shortcuts do
 npm run world 5    # the same, with different stories
-npm test           # check that every answer is right
+npm run learning   # see how a nudge shrinks a mistake, and watch a very simple guesser learn
+npm test           # check that every answer and every slope is right
 ```
 
 If you open the code in an editor, run `npm install` once. The programs run without it, but the editor needs it to
@@ -36,6 +44,10 @@ Everything that counts toward the 1,000 lines is in `model/`, which uses no libr
 2. `model/stories.ts`: writes random stories and questions, and keeps test stories separate from practice stories.
 3. `model/words.ts`: turns words into numbers and back.
 4. `model/random.ts`: random choices that can be repeated exactly.
+5. `model/grid.ts`: grids of numbers that remember how they were calculated, so we can work backward from a mistake.
+6. `model/operations.ts`: everything the model can do with grids, and how to work backward through each one.
+7. `model/learner.ts`: nudges the numbers to shrink the mistake.
 
 The `tests/` folder has a separate checker that works out each answer again from the text alone, and the lazy
-shortcuts that a real understanding has to beat. The `demos/` folder has programs that show each part working.
+shortcuts that a real understanding has to beat. It also checks every slope by really making the nudge, and has the
+simple next-word guesser. The `demos/` folder has programs that show each part working.
