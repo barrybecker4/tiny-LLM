@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { openTrained, TRAINED } from "../demos/trained.ts";
 import { fileFor } from "../explorer/serve.ts";
@@ -99,4 +99,20 @@ test("the browser gets everything the page needs, and nothing else", () => {
   for (const path of ["/package.json", "/.git/config", "/model/../package.json", "/trained/missing.json"]) {
     assert.equal(fileFor(path), undefined, path);
   }
+});
+
+const TABS = ["index", "network", "learn", "surgery", "swap"];
+const pageOf = (name: string) => readFileSync(new URL(`../explorer/${name}.html`, import.meta.url), "utf8");
+
+test("every tab points newcomers to the lesson, gives them a task, and leads to the next tab", () => {
+  const next = TABS.map((tab) => {
+    const page = pageOf(tab);
+    assert.match(page, /<p id="welcome"[^>]*>.*?<a href="lesson.html">/s, tab);
+    assert.match(page, /<p><strong>This tab [^<]+<\/strong><\/p>/, tab);
+    assert.equal(page.match(/<div class="try-this">.*?<\/div>/s)![0].split("<li>").length, 4, tab);
+    return page.match(/<footer>.*?<a href="([^"]+)"/s)![1];
+  });
+  assert.deepEqual(next, [...TABS.slice(1), "lesson"].map((tab) => `${tab}.html`));
+  const onward = pageOf("lesson").split("Go on exploring")[1];
+  for (const tab of TABS) assert.ok(onward.includes(`<a href="${tab}.html">`), tab);
 });

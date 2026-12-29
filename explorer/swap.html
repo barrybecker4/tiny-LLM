@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="style.css">
 <script type="module" src="swap.ts"></script>
 <script type="module" src="code.ts"></script>
+<script type="module" src="welcome.ts"></script>
 </head>
 <body>
 <header>
@@ -21,9 +22,24 @@
     <a href="swap.html" aria-current="page">Change the story</a>
     <a class="source" href="https://github.com/barrybecker4/tiny-LLM/tree/master/model">The model’s code: under 1,000 lines</a>
   </nav>
-  <h1>Change the story</h1>
-  <p>Change one name, and the answer may change too. The model predicts the next word from the row at the last position it
-    has read — here, “?”. So how does the effect of that changed name get there? Follow it, layer by layer.</p>
+  <p id="welcome" class="welcome" hidden><strong>New here?</strong> <a href="lesson.html">Start with the guided lesson.</a> It takes about 30 minutes, and
+    introduces the ideas that the other tabs build on.</p>
+  <div class="intro">
+    <div>
+      <h1>Change the story</h1>
+      <p><strong>This tab tests which words carry the answer: change one name, and follow the effect through the model.</strong></p>
+      <p>The model keeps a row of numbers for each position, and updates it in 4 <strong>layers</strong>. It predicts the next word from the
+        row at the last position it has read — here, “?”. So how does the effect of a changed name get there?</p>
+    </div>
+    <div class="try-this">
+      <h2>Try this</h2>
+      <ol>
+        <li>Compare the two answers. We have already changed one name for you.</li>
+        <li>Press “Play through the layers”, and watch where the pink goes.</li>
+        <li>Click another name in the story, and pick someone else.</li>
+      </ol>
+    </div>
+  </div>
   <div id="asker" class="asker"></div>
 </header>
 
@@ -65,5 +81,8 @@
   </section>
 </main>
 <p id="loading">Opening the trained model…</p>
+<footer>
+  <p><strong>Next: <a href="lesson.html">Take the lesson</a></strong> — explain in your own words how the model finds an answer. If you have started it already, it opens where you stopped.</p>
+</footer>
 </body>
 </html>

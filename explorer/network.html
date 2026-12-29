@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="style.css">
 <script type="module" src="network.ts"></script>
 <script type="module" src="code.ts"></script>
+<script type="module" src="welcome.ts"></script>
 </head>
 <body>
 <header>
@@ -21,9 +22,24 @@
     <a href="swap.html">Change the story</a>
     <a class="source" href="https://github.com/barrybecker4/tiny-LLM/tree/master/model">The model’s code: under 1,000 lines</a>
   </nav>
-  <h1>See the network</h1>
-  <p>This is the whole model. A word goes in at the bottom as a row of 64 numbers. On its way up, four layers add to those
-    numbers, until they become scores for which word should come next.</p>
+  <p id="welcome" class="welcome" hidden><strong>New here?</strong> <a href="lesson.html">Start with the guided lesson.</a> It takes about 30 minutes, and
+    introduces the ideas that the other tabs build on.</p>
+  <div class="intro">
+    <div>
+      <h1>See the network</h1>
+      <p><strong>This tab shows every part of the model at once, and what each one does with your story.</strong></p>
+      <p>A word goes in at the bottom as a row of 64 numbers. On its way up, four layers add to those numbers, until they become
+        scores for which word should come next.</p>
+    </div>
+    <div class="try-this">
+      <h2>Try this</h2>
+      <ol>
+        <li>Click “garden” in the story, and watch the whole picture change. Then click “?” again.</li>
+        <li>In layer 3, click the head with the strongest yellow. Which word does it look at most?</li>
+        <li>Click a word at the top to see what raises its score.</li>
+      </ol>
+    </div>
+  </div>
   <div id="asker" class="asker"></div>
 </header>
 
@@ -74,10 +90,14 @@
       <div><dt>Be careful</dt>
       <dd>No single number in the row has a meaning of its own that we know of. The whole row is what matters: it is the
         model’s working memory at that position, reshaped by each layer. A detector may also respond to several unrelated
-        things. To find out what a part is for, try <a href="surgery.html">brain surgery</a>.</dd></div>
+        things. To find out what a part is for, try <a href="surgery.html">Brain surgery</a>. There, you switch it off, and see what
+        goes wrong.</dd></div>
     </dl>
   </section>
 </main>
 <p id="loading">Opening the trained model…</p>
+<footer>
+  <p><strong>Next: <a href="learn.html">Watch it learn</a></strong> — find out where all of these numbers come from.</p>
+</footer>
 </body>
 </html>

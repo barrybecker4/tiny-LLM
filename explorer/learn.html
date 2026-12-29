@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="style.css">
 <script type="module" src="learn.ts"></script>
 <script type="module" src="code.ts"></script>
+<script type="module" src="welcome.ts"></script>
 </head>
 <body>
 <header>
@@ -21,9 +22,23 @@
     <a href="swap.html">Change the story</a>
     <a class="source" href="https://github.com/barrybecker4/tiny-LLM/tree/master/model">The model’s code: under 1,000 lines</a>
   </nav>
-  <h1>Watch it learn</h1>
-  <p>This model started out with random numbers, and got better by practicing on stories. We saved copies of it along the way.
-    Drag the slider to bring them back.</p>
+  <p id="welcome" class="welcome" hidden><strong>New here?</strong> <a href="lesson.html">Start with the guided lesson.</a> It takes about 30 minutes, and
+    introduces the ideas that the other tabs build on.</p>
+  <div class="intro">
+    <div>
+      <h1>Watch it learn</h1>
+      <p><strong>This tab shows how practice turned random numbers into right answers.</strong></p>
+      <p>We saved copies of the model while it practiced on stories. Drag the slider to bring them back.</p>
+    </div>
+    <div class="try-this">
+      <h2>Try this</h2>
+      <ol>
+        <li>Drag the slider to 0, and read what the model writes.</li>
+        <li>Drag it to the right until most sentences aren’t underlined anymore.</li>
+        <li>Go on until “Where is the ball?” is answered right. Which did it learn first, grammar or answers?</li>
+      </ol>
+    </div>
+  </div>
 </header>
 
 <main id="lab" class="learn" hidden>
@@ -90,5 +105,8 @@
   </section>
 </main>
 <p id="loading">Opening the trained model…</p>
+<footer>
+  <p><strong>Next: <a href="surgery.html">Brain surgery</a></strong> — switch off parts of the trained model to find out what they are for.</p>
+</footer>
 </body>
 </html>

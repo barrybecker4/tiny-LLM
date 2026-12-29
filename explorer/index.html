@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="style.css">
 <script type="module" src="main.ts"></script>
 <script type="module" src="code.ts"></script>
+<script type="module" src="welcome.ts"></script>
 </head>
 <body>
 <header>
@@ -21,11 +22,24 @@
     <a href="swap.html">Change the story</a>
     <a class="source" href="https://github.com/barrybecker4/tiny-LLM/tree/master/model">The model’s code: under 1,000 lines</a>
   </nav>
-  <h1>Follow a thought</h1>
-  <p>This tiny language model turns a story into rows of numbers, then predicts the next word. Ask it something, then watch
-    each position gather information from earlier ones, layer by layer, until the final “?” becomes an answer.</p>
-  <p>The model is practicing guessing the next word, so each position can use only itself and earlier positions — never the
-    words after it.</p>
+  <p id="welcome" class="welcome" hidden><strong>New here?</strong> <a href="lesson.html">Start with the guided lesson.</a> It takes about 30 minutes, and
+    introduces the ideas that the other tabs build on.</p>
+  <div class="intro">
+    <div>
+      <h1>Follow a thought</h1>
+      <p><strong>This tab shows how information travels through a story, layer by layer, until the model can answer.</strong></p>
+      <p>The model turns every word into a row of numbers. In each of its 4 <strong>layers</strong>, a position gathers information
+        from itself and from earlier positions. It never sees the words after it, because the model practiced guessing what comes next.</p>
+    </div>
+    <div class="try-this">
+      <h2>Try this</h2>
+      <ol>
+        <li>Keep the question “Where is the ball?”</li>
+        <li>Press “Watch it work” to go from the beginning through each layer.</li>
+        <li>Compare the final answer with the yellow words in the drawing. In which layer does the answer appear?</li>
+      </ol>
+    </div>
+  </div>
   <div id="asker" class="asker"></div>
 </header>
 
@@ -73,7 +87,8 @@
         has finished. Really, it answers only after the last layer.</dd></div>
       <div><dt>Be careful</dt>
       <dd>Seeing where a model looks is a clue to how it works, not proof. Some heads match words that turn out not to
-        matter. For stronger evidence, try <a href="surgery.html">brain surgery</a>.</dd></div>
+        matter. For stronger evidence, try <a href="surgery.html">Brain surgery</a>. There, you switch parts of the model off, and see whether
+        the answer changes.</dd></div>
     </dl>
     <details class="glossary">
       <summary>Glossary</summary>
@@ -88,5 +103,8 @@
   </section>
 </main>
 <p id="loading">Opening the trained model…</p>
+<footer>
+  <p><strong>Next: <a href="network.html">See the network</a></strong> — look at every part of the model while it reads the same kind of story.</p>
+</footer>
 </body>
 </html>

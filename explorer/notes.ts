@@ -28,6 +28,15 @@ export function openNotes(firstStep: string): Notes {
   }
 }
 
+/** Has this browser ever opened the lesson? */
+export function hasNotes(): boolean {
+  try {
+    return localStorage.getItem(NAME) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function saveNotes(notes: Notes): void {
   try {
     localStorage.setItem(NAME, JSON.stringify(notes));

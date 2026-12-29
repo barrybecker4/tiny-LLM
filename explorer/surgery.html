@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="style.css">
 <script type="module" src="surgery.ts"></script>
 <script type="module" src="code.ts"></script>
+<script type="module" src="welcome.ts"></script>
 </head>
 <body>
 <header>
@@ -21,9 +22,25 @@
     <a href="swap.html">Change the story</a>
     <a class="source" href="https://github.com/barrybecker4/tiny-LLM/tree/master/model">The model’s code: under 1,000 lines</a>
   </nav>
-  <h1>Brain surgery</h1>
-  <p>Where a model looks is only a clue to how it works. To find out what a part really does, switch it off and see
-    what goes wrong.</p>
+  <p id="welcome" class="welcome" hidden><strong>New here?</strong> <a href="lesson.html">Start with the guided lesson.</a> It takes about 30 minutes, and
+    introduces the ideas that the other tabs build on.</p>
+  <div class="intro">
+    <div>
+      <h1>Brain surgery</h1>
+      <p><strong>This tab tests what each part of the model is for: switch it off, and see what goes wrong.</strong></p>
+      <p>An <strong>attention head</strong> gathers information from earlier words. <strong>Detectors</strong> then update each position
+        on its own. <strong>Position information</strong> tells the model where in the text a word stands. Seeing where a head looks is only a
+        clue to what it does.</p>
+    </div>
+    <div class="try-this">
+      <h2>Try this</h2>
+      <ol>
+        <li>In layer 3, switch off head 3. Does the answer change?</li>
+        <li>Switch it on again, and switch off head 8 instead.</li>
+        <li>Compare the red bars. Which part does the most damage?</li>
+      </ol>
+    </div>
+  </div>
   <div id="asker" class="asker"></div>
 </header>
 
@@ -56,5 +73,8 @@
   </section>
 </main>
 <p id="loading">Opening the trained model…</p>
+<footer>
+  <p><strong>Next: <a href="swap.html">Change the story</a></strong> — follow the effect of one changed name to the answer.</p>
+</footer>
 </body>
 </html>

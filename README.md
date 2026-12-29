@@ -5,6 +5,7 @@ world, and answers questions about them.
 
 **Start with the lesson.** Run `npm run explore`, open the address it prints, and pick "Take the lesson". In about 30 minutes,
 you'll be able to explain how the model finds its answers. You don't need to know any math or programming for it.
+The other five pages each start with something to try, and end with a link to the next one.
 
 The rest of this page tells the same story in more detail, for people who want to read the code.
 
@@ -250,7 +251,7 @@ The `explorer/` folder has the web pages. Each page has a program of its own: `l
 - `notes.ts` remembers what a student did in the lesson.
 - `excerpt.ts` finds a piece of the code by its name, for "See the code".
 
-The other files draw parts of the pages. `serve.ts` hands everything to your browser, and `build.ts` makes the website.
+`welcome.ts` points newcomers to the lesson. The other files draw parts of the pages. `serve.ts` hands everything to your browser, and `build.ts` makes the website.
 
 The `tests/` folder has a separate checker that works out each answer again from the text alone, and the lazy
 shortcuts that a real understanding has to beat. It also checks every slope by really making the nudge, and has the

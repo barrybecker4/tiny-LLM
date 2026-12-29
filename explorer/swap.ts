@@ -161,8 +161,9 @@ function drawFindings({ news: { carried, swaps }, handover }: Findings): void {
     finding("Where is Ann? The place takes note", `If Ann goes somewhere, the place at the end of that sentence picks up the effect `
       + `in layer 1. After it, restoring the original numbers at the place brings back ${percent(person[PLACE][1])} of the original `
       + `answer’s chance, and restoring only the changed name brings back nothing — that name still has its own numbers. In layer `
-      + `2, the “?” collects the effect from the place. This fits what we found with brain surgery: one head in layer 1 looks from `
-      + `the place back to the person.`, table(person)),
+      + `2, the “?” collects the effect from the place. This fits what we found on the tab “Brain surgery”, where you `
+      + `switch parts of the model off: without one head in layer 1, which looks from the place back to the person, the model often `
+      + `gets this question wrong.`, table(person)),
     finding("Who has the ball? A small word takes note", `Here the effect goes to a word you would never guess: “to”, in “took the `
       + `ball to”. After layer 1, restoring its original numbers brings back ${percent(holder[TO][1])} of the original answer’s chance. `
       + "Nobody told the model to keep notes there. But at that word, it has just read who took what.", table(holder)),
