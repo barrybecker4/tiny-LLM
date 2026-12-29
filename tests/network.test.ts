@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { flowInto, flowOutOf, rowOf, watch, type Unit } from "../explorer/activity.ts";
+import { flowInto, flowOutOf, passedAlong, rowOf, watch, type Unit } from "../explorer/activity.ts";
 import { createRandom } from "../model/random.ts";
 import { record } from "../model/recorder.ts";
 import { Transformer } from "../model/transformer.ts";
@@ -39,6 +39,17 @@ test("a word's row is its start plus everything that the heads and detectors add
         for (const unit of units) flowOutOf(activity, at, unit).forEach((amount, i) => (row[i] += amount));
         assertClose(row, rowOf(activity.rows[layer * 2 + 1 + step], at));
       }
+    }
+  }
+});
+
+test("what a head adds to a word is what all the words together pass along to it", () => {
+  for (const at of [0, 9, words.length - 1]) {
+    for (const unit of unitsOf("head", 1, heads)) {
+      const passed = passedAlong(activity, at, unit);
+      const total = Float64Array.from({ length: size }, (_, i) => sum(words.reduce((all, _, j) => all.with(j, rowOf(passed, j)[i]), new Float64Array(words.length))));
+      assertClose(total, flowOutOf(activity, at, unit));
+      assert.ok(rowOf(passed, at + 1).every((number) => number === 0)); // Later words can't pass anything along.
     }
   }
 });

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { openTrained, TRAINED } from "../demos/trained.ts";
+import { NOTABLE } from "../explorer/findings.ts";
 import { fileFor } from "../explorer/serve.ts";
 import { check, fixCapitals, questionsAbout, splitQuestion, unknownWords } from "../explorer/text.ts";
 import { bestGuesses, settlesAt, shares, type Thought } from "../explorer/thought.ts";
@@ -119,6 +120,11 @@ test("a mistake in a story comes with an explanation", () => {
 test("the lesson counts the model's tokens right", () => {
   const wordsOnly = WORDS.filter((word) => /^\w+$/.test(word)).length;
   assert.ok(pageOf("lesson").includes(`The model knows ${WORDS.length} tokens: ${wordsOnly} words, the period, the question mark, and <strong>end of text</strong>`));
+});
+
+test("the tour through the network names the head that it goes to", () => {
+  const { layer, head } = NOTABLE.secondStep;
+  assert.ok(pageOf("network").includes(`2. Layer ${layer + 1}, head ${head + 1}</button>`));
 });
 
 test("every tab points newcomers to the lesson, gives them a task, and leads to the next tab", () => {

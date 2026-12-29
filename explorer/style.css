@@ -204,9 +204,16 @@ main { display: grid; grid-template: "story guesses" auto "heads guesses" 1fr "n
 .swap .share.dark { color: var(--ink); }
 
 /* See the network */
-.network { grid-template: "wiring story" auto "wiring detail" 1fr "notes notes" auto / minmax(0, 1.75fr) minmax(0, 1fr); gap: 26px 40px; }
+.network { grid-template: "wiring side" auto "notes notes" auto / minmax(0, 1.75fr) minmax(0, 1fr); gap: 26px 40px; }
 .wiring { grid-area: wiring; }
-.detail { grid-area: detail; align-self: start; position: sticky; top: 20px; }
+/* The story and the details stay in view while you scroll through the network. */
+.side { grid-area: side; } /* As high as the network, so that the panel in it stops before the notes. */
+.side-panel { position: sticky; top: 0; max-height: 100dvh; padding: 0 4px 16px; overflow-y: auto; }
+.detail { grid-area: detail; margin-top: 22px; }
+#tour-stops { margin: 4px 0 18px; }
+#tour-stops button { min-height: 34px; padding: 3px 12px; font-size: 14px; }
+.detail details { margin-top: 12px; }
+.detail details p { margin-top: 6px; }
 .network .picture h2 { padding-top: 7px; }
 .key { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 4px 0 12px; font-size: 14px; }
 .key [class]::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; background: var(--color); }
@@ -299,7 +306,8 @@ dd { margin: 0; }
   .learn, .surgery { grid-template: none; }
   .swap { grid-template: "story" "guesses" "journey" "notes" / minmax(0, 1fr); }
   .network { grid-template: "story" "wiring" "detail" "notes" / minmax(0, 1fr); }
-  .detail { position: static; }
+  .side, .side-panel { display: contents; }
+  .detail { margin-top: 0; }
 }
 @media (max-width: 600px) {
   .word, #next { font-size: 18px; }

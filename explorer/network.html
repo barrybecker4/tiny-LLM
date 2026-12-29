@@ -27,16 +27,16 @@
   <div class="intro">
     <div>
       <h1>See the network</h1>
-      <p><strong>This tab shows every part of the model at once, and what each one does with your story.</strong></p>
-      <p>A word goes in at the bottom as a row of 64 numbers. On its way up, four layers add to those numbers, until they become
-        scores for which word should come next.</p>
+      <p><strong>This tab shows the network as it processes one word, from the bottom upward.</strong></p>
+      <p>You see every part of the model at once. A word goes in at the bottom as a row of 64 numbers. On its way up, four layers add to
+        those numbers, until they become scores for which word should come next.</p>
     </div>
     <div class="try-this">
       <h2>Try this with the example story</h2>
       <ol>
-        <li>Click “garden” in the story, and watch the whole picture change. Then click “?” again.</li>
-        <li>In layer 3, click the head with the strongest yellow. Which word does it look at most?</li>
-        <li>Click a word at the top to see what raises its score.</li>
+        <li>Press the four numbered buttons beside the drawing, one after another. They take you from the input to the answer.</li>
+        <li>At the second one, find out which earlier words the head draws on.</li>
+        <li>Click “garden” in the story, and see how the whole picture changes.</li>
       </ol>
     </div>
   </div>
@@ -44,11 +44,24 @@
 </header>
 
 <main id="lab" class="network" hidden>
+  <div class="side"><div class="side-panel">
   <section class="picture" aria-labelledby="story-title">
+    <div id="tour-stops" class="choices" role="group" aria-label="Follow the calculation from the bottom to the top">
+      <button type="button">1. Go to the input</button>
+      <button type="button">2. Layer 3, head 8</button>
+      <button type="button">3. An active detector</button>
+      <button type="button">4. The next word</button>
+    </div>
     <h2 id="story-title">Click a word to light up its path</h2>
     <p id="narration"></p>
     <div id="story"></div>
   </section>
+
+  <section class="detail" aria-labelledby="detail-title">
+    <h2 id="detail-title" aria-live="polite"></h2>
+    <div id="detail"></div>
+  </section>
+  </div></div>
 
   <section class="wiring" aria-labelledby="network-title">
     <div class="top">
@@ -64,11 +77,6 @@
       aria-label="The network. Use the arrow keys to move from part to part, and Escape to show everything."></svg></div>
     <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/transformer.ts#Layer.process">See the code: one layer</a>
       <a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/explorer/activity.ts#watch">See the code: recording every number</a></p>
-  </section>
-
-  <section class="detail" aria-labelledby="detail-title">
-    <h2 id="detail-title" aria-live="polite"></h2>
-    <div id="detail"></div>
   </section>
 
   <section class="notes">

@@ -2,15 +2,16 @@
 
 import type { Grid } from "../model/grid.ts";
 import { WORDS } from "../model/words.ts";
-import { blockOf, flowInto, rowOf, watch, type Activity, type Unit } from "./activity.ts";
+import { blockOf, flowInto, passedAlong, rowOf, watch, type Activity, type Unit } from "./activity.ts";
 import { buildAsker, type Asked } from "./asker.ts";
-import { Diagram } from "./diagram.ts";
+import { Diagram, FULL } from "./diagram.ts";
+import { NOTABLE } from "./findings.ts";
 import { explainOnHover, find, labelOf, make, percent } from "./page.ts";
 import { openSession, savePlace } from "./session.ts";
 import { buildStory } from "./story.ts";
-import { inkFor, mostSeen } from "./thought.ts";
+import { best, inkFor, mostSeen } from "./thought.ts";
 import { fetchModel, orExplain } from "./trained.ts";
-import { signed, weightBars, weightMap } from "./weights.ts";
+import { numberRow, signed, weightBars, weightMap } from "./weights.ts";
 
 const drawing = document.querySelector<SVGSVGElement>("#network")!;
 const model = await orExplain(fetchModel());
@@ -19,6 +20,8 @@ let diagram: Diagram | undefined;
 /** The position of the word whose path we see. */
 let at = 0;
 let chosen: Unit | undefined;
+/** Someone who opens this wants to see it for the next head, too. */
+let isConnectionOpen = false;
 
 function read(asked?: Asked): void {
   find("lab").hidden = !asked;
@@ -40,6 +43,26 @@ function choose(unit?: Unit): void {
   draw();
 }
 
+/** The stops of the tour through the network, from the bottom to the top, in the order of their buttons. */
+const TOUR: (() => Unit | undefined)[] = [
+  () => undefined, // The word that goes in
+  () => TOUR_HEAD,
+  () => {
+    const { layer } = TOUR_HEAD;
+    const [index] = mostSeen(rowOf(activity.layers[layer].firing, at), 1);
+    return { kind: "detector", layer, index };
+  },
+  () => ({ kind: "word", layer: model.layers.length, index: WORDS.indexOf(best(rowOf(activity.peeks.at(-1)!, at), 1)[0].word) }),
+];
+const TOUR_HEAD: Unit = { kind: "head", layer: NOTABLE.secondStep.layer, index: NOTABLE.secondStep.head };
+
+function goTo(stop: number): void {
+  const unit = TOUR[stop]();
+  choose(unit);
+  if (!unit) drawInput();
+  diagram!.scrollTo(unit);
+}
+
 function draw(): void {
   diagram!.draw(activity, at, chosen);
   find("network-title").textContent = `What happens at “${wordAt(at)}”`;
@@ -48,12 +71,27 @@ function draw(): void {
   else if (chosen.kind === "head") drawHead(chosen);
   else if (chosen.kind === "detector") drawDetector(chosen);
   else drawNextWord(chosen);
+  document.querySelectorAll("#tour-stops button").forEach((stop, i) => {
+    const unit = TOUR[i]();
+    stop.setAttribute("aria-pressed", String(!!unit && isSame(unit, chosen)));
+  });
+}
+
+/** The start of the calculation: a word and its position. */
+function drawInput(): void {
+  document.querySelector("#tour-stops button")!.setAttribute("aria-pressed", "true");
+  show(`The input: “${wordAt(at)}” at position ${at + 1}`,
+    make("p", "", `The calculation starts at the bottom. The model looks up 64 numbers for the token “${wordAt(at)}” and 64 numbers for position ${at + 1}, `
+      + "and adds them up. The sum is the first row. From there, follow the lines upward."),
+    numberRow("Which word", rowOf(activity.meaning, at), FULL), numberRow("Its position", rowOf(activity.position, at), FULL),
+    numberRow("Together: the first row", rowOf(activity.rows[0], at), FULL));
 }
 
 /** Highlights each word of the story by an amount from 0 to 1. */
-function highlight(kind: Unit["kind"] | "", note: string, amounts: number[], label: (i: number) => string): void {
+function highlight(kind: Unit["kind"] | "", title: string, note: string, amounts: number[], label: (i: number) => string): void {
   find("story").dataset.kind = kind;
-  find("narration").textContent = note;
+  find("story-title").textContent = title;
+  find("narration").textContent = kind ? `${note} Click another word to go there.` : note;
   document.querySelectorAll<HTMLElement>("#story .word").forEach((word, i) => {
     word.style.setProperty("--ink-amount", String(inkFor(amounts[i])));
     word.dataset.share = label(i);
@@ -65,7 +103,7 @@ function highlight(kind: Unit["kind"] | "", note: string, amounts: number[], lab
 
 function drawOverview(): void {
   const note = `You see the path of “${wordAt(at)}”. Every word has a path of its own, through the same network.`;
-  highlight("", note, activity.words.map(() => 0), () => "");
+  highlight("", "Click a word to light up its path", note, activity.words.map(() => 0), () => "");
   const count = (grids: Grid[]) => grids.reduce((total, { values }) => total + values.length, 0);
   const { heads, detectors, layers } = model.shape;
   const rows: [string, number][] = [
@@ -95,7 +133,7 @@ function drawHead({ layer, index }: Unit): void {
   const [most] = mostSeen(all, 1);
   const fade = model.shape.fades[index % model.shape.fades.length];
   const note = `Yellow = attention: how much this head draws on each position from “${wordAt(at)}”. Gray words come later and aren’t used.`;
-  highlight("head", note, [...all], (i) => (i <= at ? percent(all[i]) : ""));
+  highlight("head", `Attention from “${wordAt(at)}” in layer ${layer + 1}, head ${index + 1}`, note, [...all], (i) => (i <= at ? percent(all[i]) : ""));
   const parts: [string, Grid, "rows" | "columns"][] = [
     ["What it looks for (query)", heads[index].toQuery, "rows"],
     ["What a word offers (key)", heads[index].toKey, "rows"],
@@ -108,9 +146,27 @@ function drawHead({ layer, index }: Unit): void {
     : "This attention head starts with a built-in preference for nearby earlier words.";
   show(`Layer ${layer + 1}, attention head ${index + 1}`,
     make("p", "", `It matches this position’s numbers most strongly with ${most === at ? "the word itself" : `“${wordAt(most)}”`} (${percent(all[most])}), and blends what it finds into the row. ${distance} Training decides what information it gathers.`),
+    ...showConnection({ kind: "head", layer, index }, all),
     make("h3", "", `Its ${total.toLocaleString("en-US")} learned weights`),
     ...parts.map(([title, grid, across]) => weightMap(title, grid, across)),
     make("p", "hint", "Learned weights: fixed after training. Each column belongs to one of the 64 numbers, in the same order as in the network."));
+}
+
+/** One of the connections between two words, which the drawing leaves out: from another word's row, through a head, to this one. */
+function showConnection(unit: Unit, all: Float64Array): HTMLElement[] {
+  const other = mostSeen(all, 2).find((i) => i !== at && i <= at);
+  if (other === undefined) return []; // The first word has nothing to look back at.
+  const { rows } = activity;
+  const before = unit.layer * 2;
+  const connection = make("details", "", make("summary", "", `See how “${wordAt(other)}” passes something along to “${wordAt(at)}”`),
+    make("p", "", `Every word has its own path through the network, and heads connect these paths. This head turns the row of “${wordAt(other)}” into numbers that `
+      + `can be useful elsewhere. It multiplies them by its attention, ${percent(all[other])}, and adds the result to the row of “${wordAt(at)}”.`),
+    numberRow(`1. The row of “${wordAt(other)}” before layer ${unit.layer + 1}`, rowOf(rows[before], other), FULL),
+    numberRow(`2. What it passes along through this head (stronger colors than in the network)`, rowOf(passedAlong(activity, at, unit), other)),
+    numberRow(`3. The row of “${wordAt(at)}” after all 8 heads have added something`, rowOf(rows[before + 1], at), FULL));
+  connection.open = isConnectionOpen;
+  connection.addEventListener("toggle", () => (isConnectionOpen = connection.open));
+  return [connection];
 }
 
 function drawDetector(unit: Unit): void {
@@ -120,7 +176,7 @@ function drawDetector(unit: Unit): void {
   const strongest = Math.max(...firing);
   const note = strongest > 0 ? "Green = the words where this detector fires. The numbers say how strongly."
     : "This detector stays silent for the whole story.";
-  highlight("detector", note, firing.map((strength) => strength / (strongest || 1)), (i) => (firing[i] > 0 ? firing[i].toFixed(1) : ""));
+  highlight("detector", `Where layer ${layer + 1}, detector ${index + 1} is active`, note, firing.map((strength) => strength / (strongest || 1)), (i) => (firing[i] > 0 ? firing[i].toFixed(1) : ""));
   const sum = flowInto(activity, at, unit).reduce((total, amount) => total + amount);
   const start = eagerness.values[index];
   const total = `The 64 numbers times their weights add up to ${signed(sum)}. Its starting point `
@@ -140,7 +196,7 @@ function drawNextWord({ index }: Unit): void {
   const scores = rowOf(activity.scores, at);
   const rank = scores.filter((score) => score > scores[index]).length + 1;
   const note = `Blue = the chance that ${word} comes right after each word.`;
-  highlight("word", note, chances, (i) => percent(chances[i]));
+  highlight("word", `Chance that ${word} comes after each word`, note, chances, (i) => percent(chances[i]));
   show(`Next word: ${word}`,
     make("p", "", `The 64 numbers times their weights add up to a score of ${signed(scores[index])}. That is number ${rank} of `
       + `${scores.length}, and gives it a chance of ${percent(chances[at])}.`),
@@ -193,5 +249,6 @@ drawing.addEventListener("keydown", (event) => {
   choose(chosen ? diagram!.step(chosen, ...moves[event.key]) : { kind: "head", layer: 0, index: 0 });
 });
 find("whole").addEventListener("click", () => choose());
+document.querySelectorAll("#tour-stops button").forEach((stop, i) => stop.addEventListener("click", () => goTo(i)));
 explainOnHover(drawing, nameAt);
 buildAsker(read, false);

@@ -15,7 +15,7 @@ interface Level {
   height: number;
 }
 
-const LEFT = 98;
+const LEFT = 106;
 const WIDTH = 576;
 const RIGHT = LEFT + WIDTH;
 /** The guesses stand to the right of the network. */
@@ -23,7 +23,7 @@ const TOTAL = RIGHT + 122;
 const GAP = 27;
 const HEIGHTS = { row: 11, head: 38, detector: 11, word: 12 };
 /** Numbers in the rows are rarely bigger than this. Bigger ones get the same full color. */
-const FULL = 16;
+export const FULL = 16;
 /** While nothing is chosen, we only draw this many connections between two levels: the strongest ones. */
 const STRONGEST = 36;
 
@@ -82,6 +82,7 @@ export class Diagram {
       shape("text", { x: LEFT - 10, y: top + 4, class: "side" }, "Which word"),
       shape("text", { x: LEFT - 10, y: top + 30, class: "side" }, "Its position"),
       shape("rect", { x: LEFT + WIDTH / 2 - 52, y: word - 17, width: 104, height: 32, rx: 6, class: "chosen-word" }),
+      shape("text", { x: LEFT + WIDTH / 2 - 64, y: word + 4, class: "side start" }, "Start here, then go up ↑"),
       this.text("chosen", { x: LEFT + WIDTH / 2, y: word + 5, class: "chosen-text" }),
       shape("text", { x: LEFT - 10, y: this.levels.at(-1)!.top + 11, class: "side" }, "Next word"),
       this.text("answer", { x: RIGHT + 12, y: this.levels.at(-1)!.top + 11, class: "guess-text final" }),
@@ -144,6 +145,14 @@ export class Diagram {
     });
   }
 
+  /** Scrolls to a unit, or to the word that goes in at the bottom. */
+  scrollTo(unit?: Unit): void {
+    const level = this.levels.findIndex(({ kind, index }) => kind === unit?.kind && index === unit.layer);
+    const target = unit ? this.marks[level][unit.index] : this.svg; // The word that goes in is at its lower end.
+    const isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ block: unit ? "center" : "end", inline: "center", behavior: isCalm ? "auto" : "smooth" });
+  }
+
   /** What is under the mouse: a number in a row, a unit, or nothing. */
   find(event: MouseEvent): { unit?: Unit; row?: number; index: number } | undefined {
     const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(this.svg.getScreenCTM()!.inverse());
@@ -182,12 +191,12 @@ export class Diagram {
   }
 
   private drawBand(layer: number): SVGElement {
-    const [heads, , detectors, last] = this.levels.slice(layer * 4 + 1);
+    const [heads, informed, detectors, last] = this.levels.slice(layer * 4 + 1);
     const label = ({ top, height }: Level, text: string) => shape("text", { x: LEFT - 10, y: top + height / 2 + 5, class: "side" }, text);
-    const height = heads.top + heads.height - last.top + 14;
-    return shape("g", {}, shape("rect", { x: 0, y: last.top - 7, width: TOTAL, height, rx: 10, class: "band" }),
-      shape("text", { x: 12, y: last.top + 10, class: "layer-name" }, `Layer ${layer + 1}`),
-      label(detectors, `${detectors.count} detectors`), label(heads, `${heads.count} heads`));
+    const height = heads.top + heads.height - last.top + 24;
+    return shape("g", {}, shape("rect", { x: 0, y: last.top - 18, width: TOTAL, height, rx: 10, class: "band" }),
+      shape("text", { x: 12, y: last.top - 4, class: "layer-name" }, `Layer ${layer + 1}`),
+      label(last, "After detectors"), label(informed, "After heads"), label(detectors, `${detectors.count} detectors`), label(heads, `${heads.count} heads`));
   }
 
   private text(name: string, attributes: Record<string, string | number>): SVGElement {

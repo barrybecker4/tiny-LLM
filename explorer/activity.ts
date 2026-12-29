@@ -85,6 +85,19 @@ export function flowOutOf({ model, layers }: Activity, at: number, { kind, layer
   return rowOf(model.layers[layer].respond, index).map((weight) => strength * weight);
 }
 
+/**
+ * What each word passes along to the word at position `at` through one head. Row = a word it looks at. Together, the
+ * rows add up to everything that the head adds there.
+ */
+export function passedAlong({ model, layers }: Activity, at: number, { layer, index }: Unit): Grid {
+  const { heads, combine } = model.layers[layer];
+  const { headsRead, attention } = layers[layer];
+  const offers = multiply(multiply(headsRead, heads[index].toValue), blockOf(model, combine, index));
+  const shares = rowOf(attention[index], at);
+  offers.values.forEach((value, i) => (offers.values[i] = value * shares[Math.floor(i / offers.columns)]));
+  return offers;
+}
+
 /** The heads' findings lie next to each other, so each head has its own block of rows in 'combine'. */
 export function blockOf({ shape }: Transformer, combine: Grid, head: number): Grid {
   const rows = shape.size / shape.heads;

@@ -33,6 +33,16 @@ export function weightBars(title: string, weights: Float64Array): HTMLElement {
   return figure(title, weights.length, BAR * 2, [...bars, zero], (x) => weights[x]);
 }
 
+/** A row of 64 numbers from the current story, in the same colors as in the network. */
+export function numberRow(title: string, numbers: Float64Array, full = Math.max(...numbers.map(Math.abs))): HTMLElement {
+  const squares = [...numbers].map((number, x) => {
+    const square = shape("rect", { x: x * CELL, y: 0, width: CELL - 0.6, height: CELL * 2, class: "cell" });
+    paint(square, number, full);
+    return square;
+  });
+  return figure(title, numbers.length, CELL * 2, squares, (x) => numbers[x], "");
+}
+
 export function signed(value: number, digits = 2): string {
   const text = Math.abs(value).toFixed(digits);
   return value < 0 && Number(text) !== 0 ? `−${text}` : text;
@@ -40,14 +50,14 @@ export function signed(value: number, digits = 2): string {
 
 /** `weightAt` gets the column under the mouse, and how far down it is. */
 function figure(
-  title: string, columns: number, height: number, marks: SVGElement[], weightAt: (x: number, y: number) => number,
+  title: string, columns: number, height: number, marks: SVGElement[], weightAt: (x: number, y: number) => number, what = "weight ",
 ): HTMLElement {
   const width = columns * CELL;
   const drawing = shape("svg", { viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": title }, ...marks);
   explainOnHover(drawing, (event) => {
     const box = drawing.getBoundingClientRect();
     const x = Math.max(0, Math.min(columns - 1, Math.floor(((event.clientX - box.left) / box.width) * columns)));
-    return `Number ${x + 1}: weight ${signed(weightAt(x, ((event.clientY - box.top) / box.height) * height))}`;
+    return `Number ${x + 1}: ${what}${signed(weightAt(x, ((event.clientY - box.top) / box.height) * height))}`;
   });
   return make("figure", "weights", make("figcaption", "", title), drawing);
 }
