@@ -11,6 +11,7 @@ import { switchOff } from "../explorer/parts.ts";
 import { bestGuesses, mostSeen, sharesOfHead, type Thought } from "../explorer/thought.ts";
 import { record } from "../model/recorder.ts";
 import { decode, encode } from "../model/words.ts";
+import { PEOPLE } from "../model/world.ts";
 import { answer } from "../model/writer.ts";
 
 const PROJECT = new URL("../", import.meta.url);
@@ -87,7 +88,16 @@ test("the lesson tells the truth about its story", { skip: noModel }, () => {
 
   // Guess the next word
   const chanceAfter = (at: number) => bestGuesses(thoughtAt(at), 4, 1)[0].chance;
-  assert.ok(chanceAfter(place("went")) > 0.99 && chanceAfter(place("Ann")) < 0.6 && chanceAfter(place("garden") - 1) < 0.2);
+  assert.ok(chanceAfter(place("went")) > 0.99 && chanceAfter(place("Ann")) < 0.6 && chanceAfter(place("kitchen") - 1) < 0.2);
+  // The same three words, but the model uses everything before them, too.
+  const guessesAfter = (text: string, count: number) => bestGuesses(thoughtAt(encode(text).length - 1), 4, count);
+  const [afterTook, afterGave] = ["Ann took the ball to", "Ann took the ball to the kitchen. Ann gave the ball to"];
+  assert.ok(`${STORY} ${QUESTION}`.startsWith(afterTook) && STORY.startsWith(afterGave));
+  assert.ok(guessesAfter(afterTook, 1)[0].word === "the" && guessesAfter(afterTook, 1)[0].chance > 0.99);
+  assert.ok(guessesAfter(afterGave, 5).every(({ word }) => PEOPLE.includes(word as (typeof PEOPLE)[number])));
+  for (const [, phrase] of read("explorer/lesson.html").matchAll(/data-after="([^"]+)"/g)) {
+    assert.ok(decode(words).includes(phrase), `The story never says "${phrase}"`);
+  }
 
   // Practice
   const young = (practiced: number) => {

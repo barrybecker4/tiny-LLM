@@ -5,7 +5,7 @@ import { createRandom } from "../model/random.ts";
 import { record } from "../model/recorder.ts";
 import { QUESTION_KINDS } from "../model/stories.ts";
 import type { Transformer } from "../model/transformer.ts";
-import { encode, END, WORDS } from "../model/words.ts";
+import { decode, encode, END, WORDS } from "../model/words.ts";
 import { answer, chancesAfter, rollDice, writeOn } from "../model/writer.ts";
 import { rowOf, watch } from "./activity.ts";
 import { paint, shape } from "./diagram.ts";
@@ -44,7 +44,7 @@ let comparedPair: [number, number] = [...ANN_PAIR];
 const PICTURES: Record<string, (found: boolean) => void> = {
   "you-first": () => plainStory(words),
   "numbers": () => compareWords(comparedPair),
-  "next-word": () => guessAfter(0),
+  "next-word": () => guessAfter(positionOf(pressedAnswer("next-word")?.dataset.after ?? "Ann")),
   "practice": () => showMoment(Number(find<HTMLInputElement>("moment").value)),
   "look-back": (found) => (found ? lookBack(NOTABLE.whoWentWhere, garden) : plainStory(words, false)),
   "layers": () => showLayer(1),
@@ -158,12 +158,33 @@ function showMarkRows(layer: number): void {
   find("mark-rows").replaceChildren(...parts);
 }
 
+/** Shows the guess after a word, and highlights everything that the model uses for it: the story from the beginning up to that word. */
 function guessAfter(at: number): void {
   const buttons = plainStory(words, true, (i) => guessAfter(i));
-  buttons.forEach((word, i) => word.setAttribute("aria-pressed", String(i === at)));
+  buttons.forEach((word, i) => {
+    word.setAttribute("aria-pressed", String(i === at));
+    word.classList.toggle("used", i <= at);
+    word.classList.toggle("later", i > at);
+  });
   const chances = rowOf(recording.guesses.at(-1)!, at);
-  find("after-word").textContent = `What comes after “${words.slice(Math.max(0, at - 2), at + 1).map((word) => WORDS[word]).join(" ")}”?`;
+  const [start] = sentencesOf(words).findLast(([first]) => first <= at)!;
+  find("after-word").textContent = `What comes after “${start > 0 ? "… " : ""}${decode(words.slice(start, at + 1))}”?`;
   find("next-words").replaceChildren(...guessBars(best(chances, 5), WORDS[words[at + 1]] ?? "garden"));
+  find("answer-explained").hidden = at !== mark;
+  for (const option of document.querySelectorAll<HTMLElement>("#same-words [data-after]")) {
+    option.setAttribute("aria-pressed", String(positionOf(option.dataset.after!) === at));
+  }
+}
+
+/** Where a phrase ends when the story first uses it. */
+function positionOf(phrase: string): number {
+  const sought = encode(phrase);
+  return words.findIndex((_, i) => sought.every((word, j) => words[i + j] === word)) + sought.length - 1;
+}
+
+/** The answer whose response a student sees in a step. */
+function pressedAnswer(id: string): HTMLElement | undefined {
+  return document.querySelector<HTMLElement>(`#${id} .quiz [aria-pressed="true"]`) ?? undefined;
 }
 
 /** Goes back to one of the saved copies of the model. */
@@ -395,6 +416,11 @@ let texts = 0;
 find("write").addEventListener("click", () => {
   find("written-story").textContent = beginning(writeOn(model, "Ann", rollDice(createRandom(++texts))));
 });
+for (const option of document.querySelectorAll<HTMLElement>("[data-after]")) {
+  option.addEventListener("click", () => guessAfter(positionOf(option.dataset.after!)));
+}
+// On a narrow screen, the chart is further down the page.
+find("show-answer").addEventListener("click", () => find("answer-explained").scrollIntoView({ behavior: "smooth", block: "nearest" }));
 find("compare-anns").addEventListener("click", () => compareWords(ANN_PAIR));
 
 for (const name of ["explanation", "confusing"] as const) {

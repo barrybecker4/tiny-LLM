@@ -108,18 +108,18 @@
     <div class="tell">
       <h2>It only does one thing: guess the next word</h2>
       <p>Those rows of numbers exist for one job. After every position, the model turns the current row into a chance for each of its 38 words:
-        how likely is it to come next? It can’t do anything else. Click a few words to see its guesses.</p>
+        how likely is it to come next? It can’t do anything else.</p>
+      <p>Click a word to see what the model expects next, using the whole story from the beginning up to that word.</p>
       <div class="quiz">
         <p>After which of these words can it be almost certain?</p>
-        <button>Ann</button><button data-right>went</button><button>the, in “to the”</button>
-        <p class="why">Click the first “Ann” in the story. The model can’t decide between “went” and “took”, because nobody knows what Ann will do.</p>
-        <p class="why">In this world, “went” is always followed by “to”. Click “went” in the story to see how certain the model is.</p>
-        <p class="why">Click the “the” before “kitchen” in the story. Someone can go to any of the 8 places, so the model has to spread its chances.</p>
+        <button data-after="Ann">Ann</button><button data-right data-after="went">went</button><button data-after="to the">the, in “to the kitchen”</button>
+        <p class="why">After the first “Ann”, the model can’t decide between “went” and “took”. Each gets about 50%, because nobody knows what Ann will do.</p>
+        <p class="why">In this world, “went” is always followed by “to”, so the model gives “to” more than 99%.</p>
+        <p class="why">Someone can go to any of the 8 places, so after “to the” the model has to spread its chances. No place gets more than 20%.</p>
       </div>
       <div class="after">
-        <p>Now click the “?” at the end. The model predicts the next word from the row at the last position it has read. When the text ends with
-          “Where is the ball?”, that position is “?”. The likeliest next word there is its answer. So <strong>answering is guessing the next
-          word</strong>, too.</p>
+        <p>So how does it answer a question? With one more guess, after the last word of the text.</p>
+        <p><button type="button" id="show-answer" data-after="ball?">Show the answer after “?”</button></p>
         <p>To write a whole story, it picks a next word, adds it to the text, and guesses again. Large chatbots write their answers in the same way.</p>
       </div>
     </div>
@@ -127,6 +127,19 @@
       <div class="slot"></div>
       <h3 id="after-word"></h3>
       <div id="next-words"></div>
+      <p id="answer-explained" aria-live="polite" hidden>The model predicts the next word from the row at the last position it has read. When the text
+        ends with “Where is the ball?”, that position is “?”. The likeliest next word there, “garden”, is its answer. So
+        <strong>answering is guessing the next word</strong>, too.</p>
+      <div id="same-words">
+        <p><strong>Compare the two occurrences of “the ball to”.</strong> Why does the earlier word change the guess?</p>
+        <p class="choices"><button type="button" data-after="took the ball to">took the ball to …</button>
+          <button type="button" data-after="gave the ball to">gave the ball to …</button></p>
+        <details>
+          <summary>Our explanation</summary>
+          <p>After “took the ball to”, a place must follow, and every place starts with “the”. After “gave the ball to”, a person must follow, so
+            the model spreads its chances over the names. The last three words are the same, but its guess depends on everything before them, too.</p>
+        </details>
+      </div>
       <p class="top"><strong>Give it one word, “Ann”, and let it go on:</strong> <button id="write">Write a story</button></p>
       <p id="written-story" aria-live="polite"></p>
       <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/writer.ts#writeOn">See the code: writing</a></p>
