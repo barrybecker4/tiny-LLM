@@ -7,7 +7,7 @@ import { LONGEST_TEXT } from "../model/transformer.ts";
 import { encode, END, WORDS } from "../model/words.ts";
 import { PEOPLE, PLACES, THINGS } from "../model/world.ts";
 import { button, find, make } from "./page.ts";
-import { rulesList } from "./rules.ts";
+import { RULES_ORIGIN, rulesList } from "./rules.ts";
 import { openSession, saveText } from "./session.ts";
 import { check, fixCapitals, questionsAbout, splitQuestion, unknownWords, type Verdict } from "./text.ts";
 
@@ -133,7 +133,7 @@ function wordBank(read: () => void): HTMLElement {
   bank.id = "word-bank";
   const examples = make("em", "", "Ann went to the park. Ann took the ball to the park. Ann gave the ball to Bill.");
   return make("details", "", make("summary", "", "Words and rules"),
-    make("p", "", "The model knows three kinds of sentences: ", examples), make("p", "", "In its tiny world, these rules hold:"), rulesList(),
+    make("p", "", "The model knows three kinds of sentences: ", examples), make("p", "", `In its tiny world, some rules hold. ${RULES_ORIGIN}`), rulesList(),
     make("p", "", `These are the only words the model has ever seen. Each word and each punctuation mark is a separate piece, called a `, make("strong", "", "token"),
       ". The model can also produce ", make("strong", "", "end of text"), ", a signal to stop writing."), bank);
 }

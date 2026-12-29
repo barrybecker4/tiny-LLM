@@ -14,7 +14,7 @@ import { carriersAt, chancesAfterPutBack, swapWord, type Swap } from "./news.ts"
 import { freshNotes, openNotes, saveNotes, writeUp } from "./notes.ts";
 import { button, find, labelOf, make, percent } from "./page.ts";
 import { nameOf, switchOff, type HeadPart } from "./parts.ts";
-import { rulesList } from "./rules.ts";
+import { RULES_ORIGIN, rulesList } from "./rules.ts";
 import { buildStages, drawStages } from "./stages.ts";
 import { buildStory, drawStory, sentencesOf } from "./story.ts";
 import { best, inkFor, mostSeen, sharesOfHead, type Thought } from "./thought.ts";
@@ -659,7 +659,7 @@ addEventListener("hashchange", () => {
   scrollTo({ top: find("steps").offsetTop - 16 });
 });
 
-find("rules").append(rulesList());
+find("rules").append(make("p", "", RULES_ORIGIN), rulesList());
 buildStages(model.layers.length, showLayer);
 find("lab").hidden = false;
 show(location.hash.slice(1) || notes.step);

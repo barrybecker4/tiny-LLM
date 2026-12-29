@@ -80,6 +80,7 @@ header button { background: var(--field); border-color: transparent; }
 :is(#new-story, #reset-story) { background: none; border-color: var(--ink); font-weight: 600; }
 details { margin-top: 10px; }
 summary { cursor: pointer; font-weight: 600; width: fit-content; }
+#rules p { margin: 0 0 10px; }
 .rules { margin: 4px 0 12px; padding-left: 20px; max-width: 75ch; }
 #word-bank { display: grid; gap: 8px; margin-top: 10px; }
 #word-bank div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

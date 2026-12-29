@@ -11,6 +11,9 @@ const RULES = [
   "“Took” can only introduce a thing that nobody has taken yet.",
 ];
 
+/** Where the rules come from. The model learned them without ever seeing this list. */
+export const RULES_ORIGIN = "We used these rules to write the practice stories. The model is never shown them. It has to infer them from the examples.";
+
 export function rulesList(): HTMLElement {
   return make("ul", "rules", ...RULES.map((rule) => make("li", "", rule)));
 }
