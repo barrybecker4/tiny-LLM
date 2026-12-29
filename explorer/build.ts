@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { fileFor } from "./serve.ts";
 
 const SITE = new URL("../site/", import.meta.url);
-const HOME = "/explorer/index.html"; // This page links to all the others.
+const HOME = "/explorer/index.html"; // This page leads to the lesson, which links to all the others.
 
 /** Every file of the website, by its path. */
 export function buildSite(): Map<string, string> {

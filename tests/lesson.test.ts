@@ -23,7 +23,7 @@ const STORY = "Ann took the ball to the kitchen. Ann gave the ball to Bill. Bill
 const QUESTION = "Where is the ball?";
 
 test("every page links to the code of the model and to the code behind it, and every link leads to a whole piece of code", () => {
-  for (const page of readdirSync(new URL("explorer/", PROJECT)).filter((name) => name.endsWith(".html"))) {
+  for (const page of readdirSync(new URL("explorer/", PROJECT)).filter((name) => name.endsWith(".html") && name !== "index.html")) { // That one only leads to the lesson.
     assert.ok(read(`explorer/${page}`).includes('href="https://github.com/barrybecker4/tiny-LLM/tree/master/model"'), page);
     const links = [...read(`explorer/${page}`).matchAll(/class="code" href="[^"]+\/blob\/master\/([^"#]+)#([^"]+)"/g)];
     assert.ok(links.length > 0, `${page} shows no code`);

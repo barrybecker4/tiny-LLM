@@ -34,7 +34,7 @@ export function fileFor(path: string): { kind: string; content: string } | undef
 function serve(port: number): void {
   const server = createServer((request, response) => {
     const { pathname } = new URL(request.url ?? "/", "http://localhost");
-    if (pathname === "/") return void response.writeHead(302, { location: "/explorer/index.html" }).end();
+    if (pathname === "/") return void response.writeHead(302, { location: "/explorer/lesson.html" }).end();
     const file = fileFor(pathname);
     if (!file) return void response.writeHead(404).end("Not found");
     // "no-cache" makes the browser check for changes, so that reloading the page always shows your latest code.

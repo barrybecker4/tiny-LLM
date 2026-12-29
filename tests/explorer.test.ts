@@ -95,19 +95,19 @@ test("the browser gets everything the page needs, and nothing else", () => {
     assert.doesNotMatch(file.content, /from "node:/, path);
     for (const link of links) visit(new URL(link, `http://localhost${path}`).pathname);
   };
-  visit("/explorer/index.html"); // This page links to all the others.
+  visit("/explorer/index.html"); // This page leads to the lesson, which links to all the others.
   assert.ok(visited.has("/model/transformer.ts") && visited.has("/explorer/style.css"));
-  for (const page of ["network", "learn", "surgery", "swap"]) assert.ok(visited.has(`/explorer/${page}.html`) && visited.has(`/explorer/${page}.ts`));
+  for (const page of ["lesson", "network", "learn", "surgery", "swap"]) assert.ok(visited.has(`/explorer/${page}.html`) && visited.has(`/explorer/${page}.ts`));
   for (const path of ["/package.json", "/.git/config", "/model/../package.json", "/trained/missing.json"]) {
     assert.equal(fileFor(path), undefined, path);
   }
 });
 
-const TABS = ["index", "network", "learn", "surgery", "swap"];
+const TABS = ["follow", "network", "learn", "surgery", "swap"];
 const pageOf = (name: string) => readFileSync(new URL(`../explorer/${name}.html`, import.meta.url), "utf8");
 
 test("the legends give the right number of possible next words", () => {
-  for (const page of ["index", "lesson"]) assert.ok(pageOf(page).includes(`the 3 most likely of ${WORDS.length} possibilities`), page);
+  for (const page of ["follow", "lesson"]) assert.ok(pageOf(page).includes(`the 3 most likely of ${WORDS.length} possibilities`), page);
 });
 
 test("a mistake in a story comes with an explanation", () => {
@@ -125,6 +125,10 @@ test("the lesson counts the model's tokens right", () => {
 test("the tour through the network names the head that it goes to", () => {
   const { layer, head } = NOTABLE.secondStep;
   assert.ok(pageOf("network").includes(`2. Layer ${layer + 1}, head ${head + 1}</button>`));
+});
+
+test("the website opens on the lesson", () => {
+  assert.ok(pageOf("index").includes('<meta http-equiv="refresh" content="0; url=lesson.html">'));
 });
 
 test("every tab points newcomers to the lesson, gives them a task, and leads to the next tab", () => {

@@ -3,7 +3,7 @@ A real language model in less than 1,000 lines of code, and web pages that show 
 transformer, like the models behind large chatbots, but it is small enough to see through. It reads short stories about a tiny
 world, and answers questions about them.
 
-**Start with the lesson.** Run `npm run explore`, open the address it prints, and pick "Take the lesson". In about 30 minutes,
+**Start with the lesson.** Run `npm run explore`, and open the address it prints. In about 30 minutes,
 you'll be able to explain how the model finds its answers. You don't need to know any math or programming for it.
 The other five pages each start with something to try, and end with a link to the next one.
 The story you write there stays the same from page to page, until you close the browser tab.
@@ -103,8 +103,9 @@ the practice side of the split, so it isn't leaning on stories it remembers. It 
 
 ## Watch it think
 
-Run `npm run explore` and open the address it prints. Type a story, or press "New story", and pick a question. The page
-runs the real trained model in your browser, not an imitation, and shows two things for every word it reads:
+Run `npm run explore`, open the address it prints, and pick "Follow a thought". Type a story, or press "New
+story", and pick a question. The page runs the real trained model in your browser, not an imitation, and shows two things
+for every word it reads:
 
 - **Where the word looks.** The highlighter marks the earlier words it collects information from. You see one layer at a
   time, with its eight heads blended together or one by one.
@@ -241,8 +242,8 @@ Everything that counts toward the 1,000 lines is in `model/`, which uses no libr
 The `trained/` folder holds the trained model, with snapshots from along the way that show how it learned.
 It also holds `findings.json`, with what the experiments found.
 
-The `explorer/` folder has the web pages. Each page has a program of its own: `lesson.ts`, `main.ts`, `network.ts`, `learn.ts`,
-`surgery.ts` and `swap.ts`. The ideas behind them are in small files that don't draw anything:
+The `explorer/` folder has the web pages. Each page has a program of its own: `lesson.ts`, `main.ts` (for `follow.html`), `network.ts`,
+`learn.ts`, `surgery.ts` and `swap.ts`. `index.html` only leads to the lesson. The ideas behind them are in small files that don't draw anything:
 
 - `thought.ts` picks the numbers for one moment out of a recording.
 - `activity.ts` works out what every head, detector and connection does at one word.
