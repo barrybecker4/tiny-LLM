@@ -322,12 +322,13 @@ main { display: grid; grid-template: "story guesses" auto "heads guesses" 1fr "n
 .weights .zero { stroke: var(--quiet); stroke-width: .7; }
 .weights .cell { stroke: none; }
 .counts { width: 100%; margin-top: 12px; border-collapse: collapse; }
-.adding thead th { text-align: right; font-weight: 700; }
-.adding :is(td, thead th) { padding-left: 14px; }
 .counts th { text-align: left; font-weight: 400; }
 .counts td { text-align: right; font-variant-numeric: tabular-nums; }
 .counts :is(th, td) { padding: 5px 0; border-bottom: 1px solid var(--line); }
-.counts tr:last-child > * { font-weight: 700; border: 0; }
+.counts :is(th, td) + :is(th, td) { padding-left: 24px; } /* Keeps the columns apart, and their headings, too. */
+.counts thead > tr > * { text-align: right; vertical-align: bottom; font-weight: 700; line-height: 1.3; }
+.counts thead small { display: block; font-size: 14px; font-weight: 400; color: var(--quiet); }
+.counts tbody tr:last-child > * { font-weight: 700; border: 0; }
 
 /* The heads, each with a small copy of the story */
 .heads p, .notes dd { max-width: 75ch; }
@@ -368,6 +369,11 @@ dd { margin: 0; }
   .word { min-width: 24px; padding-inline: 4px; }
   #heads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .notes dl, .found { grid-template-columns: 1fr; }
+  .swap .shares tr > :first-child { width: 88px; }
+  .swap .shares thead th { font-size: 11px; line-height: 1.3; }
+  .swap .shares { min-width: 304px; }
+  .swap .shares .share { font-size: 11.5px; }
+  .counts :is(th, td) + :is(th, td) { padding-left: 16px; }
   #journey-stages { grid-template-columns: 1fr; }
   .layer { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .layer > span { grid-column: 1 / -1; font-weight: 600; margin-top: 6px; }
@@ -391,8 +397,6 @@ dd { margin: 0; }
 .training { margin-top: 12px; padding-left: 24px; }
 .training li { margin-bottom: 8px; }
 .one-nudge caption { padding-bottom: 6px; text-align: left; }
-.one-nudge thead th { text-align: right; font-weight: 700; }
-.one-nudge :is(td, thead th) { padding-left: 14px; }
 .how { display: grid; grid-template-columns: 1.55fr 1fr; gap: 8px 48px; }
 .how .hint { margin-top: 10px; }
 @media (max-width: 860px) { .how { grid-template-columns: minmax(0, 1fr); } }
@@ -523,9 +527,7 @@ input#moment { display: block; width: calc(80% + 16px); height: 40px; margin: 0 
 .step ul, .step .try ol:not(#stages) { margin: 6px 0 0; padding-left: 20px; }
 .step li { margin-bottom: 8px; }
 #chatbots .counts { margin-top: 2px; }
-#chatbots .counts tr:last-child > * { font-weight: 400; }
-#chatbots .counts td { padding-left: 14px; }
-#chatbots .counts thead th { font-weight: 700; text-align: right; }
+#chatbots .counts tbody tr:last-child > * { font-weight: 400; }
 #match { grid-column: 1 / -1; }
 #match ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px 56px; margin-top: 14px; padding: 0; list-style: none; }
 #match li { margin: 0; }

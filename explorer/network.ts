@@ -229,7 +229,7 @@ function drawSum(unit: Unit, bias: number, fires: boolean): Node[] {
     heading.scope = "row";
     return make("tr", "", heading, ...cells.map((cell) => make("td", "", cell)));
   };
-  const head = make("thead", "", make("tr", "", make("td"), ...["Your story", "× Fixed weight", "= Line"].map((name) => {
+  const head = make("thead", "", make("tr", "", make("td"), ...["Your story", "×\u00a0Fixed weight", "=\u00a0Line"].map((name) => {
     const heading = make("th", "", name);
     heading.scope = "col";
     return heading;
