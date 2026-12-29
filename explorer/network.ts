@@ -20,8 +20,6 @@ let diagram: Diagram | undefined;
 /** The position of the word whose path we see. */
 let at = 0;
 let chosen: Unit | undefined;
-/** Someone who opens this wants to see it for the next head, too. */
-let isConnectionOpen = false;
 
 function read(asked?: Asked): void {
   find("lab").hidden = !asked;
@@ -119,12 +117,34 @@ function drawOverview(): void {
     heading.scope = "row";
     return make("tr", "", heading, make("td", "", weights.toLocaleString("en-US")));
   })));
-  show("Click any part to look inside", make("p", "", "Pick an attention head, a detector, or a word at the top. You’ll see all of its "
-    + "connections, and the weights behind them."),
-    make("p", "", make("strong", "", "Learned weights: "), "fixed after training — the numbers that practice adjusted. "
-      + "They stay the same for every story."),
-    make("p", "", make("strong", "", "Current story: "), "the colored rows and lines change with the text you typed."),
-    table);
+  const guessAt = (layer: number) => labelOf(best(rowOf(activity.peeks[layer], at), 1)[0].word);
+  const [early, late] = [guessAt(1), guessAt(layers)];
+  const steps = make("ol", "path",
+    make("li", "", `“${wordAt(at)}” and its position become a row of 64 numbers.`),
+    make("li", "", `In each of the ${layers} layers, 8 attention heads add information from this and earlier words. Then 64 detectors update the row on its own.`),
+    make("li", "", "At the top, the row gives every possible next token a score. The scores become chances."));
+  show(`The path of “${wordAt(at)}” in short`, steps,
+    make("p", "", early === late ? `Here, the best guess is “${late}” after layer 1, and still is at the end.`
+      : `Here, the best guess is “${early}” after layer 1, and “${late}” at the end.`),
+    make("p", "", make("strong", "", "Click any head, detector or next word"), " to see what it does. Not every detector fires. The active ones are green."),
+    moreDetails("counts", "More details: how many weights there are", make("p", "", make("strong", "", "Learned weights"), " are the numbers that practice "
+      + "adjusted. They stay the same for every story. The colored rows and lines belong to the ", make("strong", "", "current story"), "."), table));
+}
+
+/** The details that someone has opened. They stay open for the next part, too. */
+const opened = new Set<string>();
+
+/** Something that not everyone wants to see. Details with the same name open and close together. */
+function moreDetails(name: string, summary: string, ...contents: Node[]): HTMLDetailsElement {
+  const details = make("details", "", make("summary", "", summary), ...contents);
+  details.open = opened.has(name);
+  details.addEventListener("toggle", () => (details.open ? opened.add(name) : opened.delete(name)));
+  return details;
+}
+
+/** The same calculation with only a few easy numbers. */
+function toyExample(...lines: string[]): HTMLElement {
+  return make("div", "example", make("strong", "", "Simplified example"), ...lines.map((line) => make("p", "", line)));
 }
 
 function drawHead({ layer, index }: Unit): void {
@@ -135,21 +155,27 @@ function drawHead({ layer, index }: Unit): void {
   const note = `Yellow = attention: how much this head draws on each position from “${wordAt(at)}”. Gray words come later and aren’t used.`;
   highlight("head", `Attention from “${wordAt(at)}” in layer ${layer + 1}, head ${index + 1}`, note, [...all], (i) => (i <= at ? percent(all[i]) : ""));
   const parts: [string, Grid, "rows" | "columns"][] = [
-    ["What it looks for (query)", heads[index].toQuery, "rows"],
-    ["What a word offers (key)", heads[index].toKey, "rows"],
-    ["What it takes from that word (value)", heads[index].toValue, "rows"],
-    ["What it adds to the row", blockOf(model, combine, index), "columns"],
+    ["Query: what this position looks for", heads[index].toQuery, "rows"],
+    ["Key: what a position offers", heads[index].toKey, "rows"],
+    ["Value: the information that is passed along", heads[index].toValue, "rows"],
+    ["From the blended values to the 64 numbers of the row", blockOf(model, combine, index), "columns"],
   ];
   const total = parts.reduce((sum, [, { values }]) => sum + values.length, 0);
   const distance = fade === 0
     ? "This attention head has no extra penalty for distance."
     : "This attention head starts with a built-in preference for nearby earlier words.";
   show(`Layer ${layer + 1}, attention head ${index + 1}`,
-    make("p", "", `It matches this position’s numbers most strongly with ${most === at ? "the word itself" : `“${wordAt(most)}”`} (${percent(all[most])}), and blends what it finds into the row. ${distance} Training decides what information it gathers.`),
+    make("p", "", make("strong", "", `For “${wordAt(at)}”, this head draws most on ${most === at ? "the word itself" : `“${wordAt(most)}”`} (${percent(all[most])}).`)),
+    make("p", "", "The query and key lists determine how much attention one position gives another. The value list is the information passed along. "
+      + `Training adjusts how all three are calculated. ${distance}`),
+    toyExample("The query of “?” is [1, 0, 2]. The key of “garden” is [1, 1, 1], so their match is 1×1 + 0×1 + 2×1 = 3. The key of “the” is [0, 1, 0], so its match is 0.",
+      "As shares of 100%, that is 95% for “garden” and 5% for “the”.",
+      "The values are [2, 0, 1] and [0, 4, 0]. 95% of the first plus 5% of the second gives [1.9, 0.2, 0.95]."),
     ...showConnection({ kind: "head", layer, index }, all),
-    make("h3", "", `Its ${total.toLocaleString("en-US")} learned weights`),
-    ...parts.map(([title, grid, across]) => weightMap(title, grid, across)),
-    make("p", "hint", "Learned weights: fixed after training. Each column belongs to one of the 64 numbers, in the same order as in the network."));
+    moreDetails("weights", `Show all ${total.toLocaleString("en-US")} weights`,
+      make("p", "", "Each column belongs to one of the 64 numbers in a row, in the same order as in the network. In the first three grids, each line of "
+        + "squares makes one of the 8 numbers in that list. In the last one, each line spreads one of the 8 blended numbers over the row."),
+      ...parts.map(([title, grid, across]) => weightMap(title, grid, across))));
 }
 
 /** One of the connections between two words, which the drawing leaves out: from another word's row, through a head, to this one. */
@@ -158,15 +184,12 @@ function showConnection(unit: Unit, all: Float64Array): HTMLElement[] {
   if (other === undefined) return []; // The first word has nothing to look back at.
   const { rows } = activity;
   const before = unit.layer * 2;
-  const connection = make("details", "", make("summary", "", `See how “${wordAt(other)}” passes something along to “${wordAt(at)}”`),
+  return [moreDetails("connection", `See how “${wordAt(other)}” passes something along to “${wordAt(at)}”`,
     make("p", "", `Every word has its own path through the network, and heads connect these paths. This head turns the row of “${wordAt(other)}” into numbers that `
       + `can be useful elsewhere. It multiplies them by its attention, ${percent(all[other])}, and adds the result to the row of “${wordAt(at)}”.`),
     numberRow(`1. The row of “${wordAt(other)}” before layer ${unit.layer + 1}`, rowOf(rows[before], other), FULL),
     numberRow(`2. What it passes along through this head (stronger colors than in the network)`, rowOf(passedAlong(activity, at, unit), other)),
-    numberRow(`3. The row of “${wordAt(at)}” after all 8 heads have added something`, rowOf(rows[before + 1], at), FULL));
-  connection.open = isConnectionOpen;
-  connection.addEventListener("toggle", () => (isConnectionOpen = connection.open));
-  return [connection];
+    numberRow(`3. The row of “${wordAt(at)}” after all 8 heads have added something`, rowOf(rows[before + 1], at), FULL))];
 }
 
 function drawDetector(unit: Unit): void {
@@ -179,15 +202,21 @@ function drawDetector(unit: Unit): void {
   highlight("detector", `Where layer ${layer + 1}, detector ${index + 1} is active`, note, firing.map((strength) => strength / (strongest || 1)), (i) => (firing[i] > 0 ? firing[i].toFixed(1) : ""));
   const sum = flowInto(activity, at, unit).reduce((total, amount) => total + amount);
   const start = eagerness.values[index];
-  const total = `The 64 numbers times their weights add up to ${signed(sum)}. Its starting point `
-    + `${start < 0 ? "takes away" : "adds"} ${Math.abs(start).toFixed(2)}, which makes ${signed(sum + start)}.`;
+  const total = sum + start; // We round this one and the bias, so that the three numbers on the page add up.
+  const fires = firing[at] > 0;
   show(`Layer ${layer + 1}, detector ${index + 1}`,
-    make("p", "", total, firing[at] > 0 ? " That is above 0, so it fires." : " That is not above 0, so it stays silent and adds nothing."),
-    make("h3", "", `Its ${detect.rows + 1 + respond.columns} weights`),
-    weightBars("What it listens to", columnOf(detect, index)),
-    weightBars("What it adds to the row when it fires", rowOf(respond, index)),
-    make("p", "hint", "Learned weights: fixed after training. Each bar belongs to one of the 64 numbers, in the same order as in the network. The last weight is the "
-      + "starting point."));
+    make("p", "", make("strong", "", fires ? `At “${wordAt(at)}”, this detector fires with a strength of ${firing[at].toFixed(2)}.` : `At “${wordAt(at)}”, this detector is silent.`),
+      strongest > 0 || fires ? "" : " It is silent for the whole story. Usually, only about a third of the detectors fire at a word."),
+    make("p", "", "It multiplies each of the 64 inputs by its learned weight and adds the results, plus one extra learned number. If the total is above 0, the "
+      + "detector passes that total on. Otherwise it contributes 0."),
+    make("p", "", `Here, the inputs times their weights add up to ${signed(Number(total.toFixed(2)) - Number(start.toFixed(2)))}. An extra learned number, called a bias, ${start < 0 ? "lowers" : "raises"} this total by `
+      + `${Math.abs(start).toFixed(2)}, to ${signed(total)}. ${fires ? "That is above 0, so it fires." : "That is not above 0, so it adds nothing."}`),
+    toyExample("The inputs are [2, −1, 0.5] and the weights [1, 0.5, −2]. That makes 2×1 + (−1)×0.5 + 0.5×(−2) = 0.5.",
+      "A bias of 0.3 raises it to 0.8. That is above 0, so the detector passes on 0.8."),
+    moreDetails("weights", `Show all ${detect.rows + 1 + respond.columns} weights`,
+      make("p", "", "Each bar belongs to one of the 64 numbers in a row, in the same order as in the network. The last weight is the bias."),
+      weightBars("What it listens to", columnOf(detect, index)),
+      weightBars("What it adds to the row when it fires", rowOf(respond, index))));
 }
 
 function drawNextWord({ index }: Unit): void {
@@ -198,11 +227,19 @@ function drawNextWord({ index }: Unit): void {
   const note = `Blue = the chance that ${word} comes right after each word.`;
   highlight("word", `Chance that ${word} comes after each word`, note, chances, (i) => percent(chances[i]));
   show(`Next word: ${word}`,
-    make("p", "", `The 64 numbers times their weights add up to a score of ${signed(scores[index])}. That is number ${rank} of `
-      + `${scores.length}, and gives it a chance of ${percent(chances[at])}.`),
-    make("h3", "", `Its ${model.toScores.rows} learned weights`),
-    weightBars("What raises this word’s score, and what lowers it", columnOf(model.toScores, index)),
-    make("p", "hint", "Learned weights: fixed after training. Each bar belongs to one of the 64 numbers, in the same order as in the network."));
+    make("p", "", make("strong", "", `After “${wordAt(at)}”, ${word} gets a chance of ${percent(chances[at])}. It ranks ${ordinal(rank)} out of ${scores.length}.`)),
+    make("p", "", "The final row gives every possible next token a score: each of the 64 numbers times its learned weight, added up. The model converts all "
+      + `scores into chances that add up to 100%. Higher scores get larger chances. Here, the score of ${word} is ${signed(scores[index])}.`),
+    toyExample("If “garden” has a score of 2, “kitchen” 1 and “park” 0, their chances are 67%, 24% and 9%."),
+    moreDetails("weights", `Show all ${model.toScores.rows} weights`,
+      make("p", "", "Each bar belongs to one of the 64 numbers in a row, in the same order as in the network."),
+      weightBars("What raises this word’s score, and what lowers it", columnOf(model.toScores, index))));
+}
+
+/** 1st, 2nd, 3rd, and so on. */
+function ordinal(rank: number): string {
+  const ending = Math.floor(rank / 10) % 10 === 1 ? "th" : ["th", "st", "nd", "rd"][rank % 10] ?? "th";
+  return `${rank}${ending}`;
 }
 
 function show(title: string, ...contents: Node[]): void {

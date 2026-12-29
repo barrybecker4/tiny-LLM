@@ -92,7 +92,8 @@
         what information each head gathers.</dd></div>
       <div><dt>Detectors</dt>
       <dd>These are the classic “neurons”. Each one adds up all 64 numbers, multiplied by its <strong>learned weights</strong>.
-        Only if the total is above 0 does it fire, and add something to the row. Usually about a third of them do.</dd></div>
+        Then it adds one more learned
+        number, its <strong>bias</strong>. Only if the total is above 0 does it fire, and add something to the row. Usually about a third of them do.</dd></div>
       <div><dt>The lines</dt>
       <dd>A line shows how much passes along a connection right now: a number times its weight. For the whole picture, we
         only draw the strongest. Click a part to see all of its connections.</dd></div>
