@@ -12,7 +12,7 @@ export interface HeadPart {
   head: number;
 }
 
-/** Something we can switch off: one attention head, the small network of a layer, or the order of the words. */
+/** Something we can switch off: one attention head, the detectors of a layer, or position information. */
 export type Part = HeadPart | { kind: "network"; layer: number } | { kind: "order" };
 
 /** Every part of a model that we can switch off. Layers and heads count from 0 here, but from 1 on the page. */
@@ -26,8 +26,8 @@ export function partsOf({ shape }: Transformer): Part[] {
 }
 
 export function nameOf(part: Part): string {
-  if (part.kind === "order") return "Word order";
-  return `Layer ${part.layer + 1}, ${part.kind === "head" ? `head ${part.head + 1}` : "small network"}`;
+  if (part.kind === "order") return "Position information";
+  return `Layer ${part.layer + 1}, ${part.kind === "head" ? `attention head ${part.head + 1}` : "detectors"}`;
 }
 
 /**

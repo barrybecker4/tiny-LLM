@@ -23,7 +23,7 @@
   </nav>
   <h1>See the network</h1>
   <p>This is the whole model. A word goes in at the bottom as a row of 64 numbers. On its way up, four layers add to those
-    numbers, until they say which word should come next.</p>
+    numbers, until they become scores for which word should come next.</p>
   <div id="asker" class="asker"></div>
 </header>
 
@@ -56,20 +56,21 @@
     <h2>What am I looking at?</h2>
     <dl>
       <div><dt>The row of 64 numbers</dt>
-      <dd>This is everything the model knows at one word. It starts as the word’s own numbers plus the numbers of its
-        position. No part ever replaces the row. Each one only raises or lowers its numbers, and the thin vertical lines show
-        them going straight on.</dd></div>
-      <div><dt>The heads</dt>
-      <dd>They are the only parts that see other words. Each box names the word it looks at most. A stronger yellow means that
-        the head adds more to the row.</dd></div>
-      <div><dt>The detectors</dt>
-      <dd>These are the classic “neurons”. Each one adds up all 64 numbers, multiplied by its weights. Only if the
-        total is above 0 does it fire, and add something to the row. Usually about a third of them do.</dd></div>
+      <dd><strong>Current story:</strong> everything the model has calculated so far at one position. It starts as the word’s
+        own numbers plus its <strong>position information</strong>. No part replaces the row. Each one only raises or lowers
+        its numbers, and the thin vertical lines show them going straight on.</dd></div>
+      <div><dt>Attention heads</dt>
+      <dd>They are the only parts that see other words. Each box names the word it matches most. A stronger yellow means that
+        the head adds more to the row. Some heads start with a built-in preference for nearby earlier words; training decides
+        what information each head gathers.</dd></div>
+      <div><dt>Detectors</dt>
+      <dd>These are the classic “neurons”. Each one adds up all 64 numbers, multiplied by its <strong>learned weights</strong>.
+        Only if the total is above 0 does it fire, and add something to the row. Usually about a third of them do.</dd></div>
       <div><dt>The lines</dt>
-      <dd>A line shows how much passes along a connection right now: a number times its weight. For the whole network, we
+      <dd>A line shows how much passes along a connection right now: a number times its weight. For the whole picture, we
         only draw the strongest. Click a part to see all of its connections.</dd></div>
       <div><dt>The guesses on the right</dt>
-      <dd>What the model would say if it stopped after that layer. Really, it answers only at the top.</dd></div>
+      <dd>What the model would predict if it stopped after that layer. Really, it answers only at the top.</dd></div>
       <div><dt>Be careful</dt>
       <dd>None of the 64 numbers has a meaning of its own that we know of, and a detector may respond to several unrelated
         things. To find out what a part is for, try <a href="surgery.html">brain surgery</a>.</dd></div>

@@ -30,7 +30,7 @@ let asked: Asked | undefined;
 /** A switch for one part, with a small bar for each kind of question. */
 function makeTile(part: Part, i: number): HTMLButtonElement {
   const tile = button("", () => flip(i));
-  const name = part.kind === "head" ? `Head ${part.head + 1}` : part.kind === "network" ? "Network" : "Word order";
+  const name = part.kind === "head" ? `Head ${part.head + 1}` : part.kind === "network" ? "Detectors" : "Position";
   tile.append(make("span", "", name));
   if (!findings) return tile;
   const { right } = findings.surgery.parts[i];
@@ -130,7 +130,7 @@ function drawFindings({ surgery: { whole, parts: measured, gentle } }: Findings)
       + `this head’s attention on the right answer, more than in any other head. But switch it off, and hardly anything happens: `
       + `“Where is the ball?” goes from ${percent(whole[thing])} to ${percent(looks.right[thing])}.`, tryIt(onlyLooks)),
     finding("Even surgery can fool you", `Without this head, “Who has the ball?” falls to ${percent(misled.right[holder])}. So is `
-      + `that its job? We tried a gentler way: the head may speak, but always says the same, whatever the story. Now “Who has the `
+      + `that its job? We tried a gentler way: the head still adds numbers, but always the same ones, whatever the story. Now “Who has the `
       + `ball?” is back at ${percent(gentle.misleading[holder])}, and it is “Where is the ball?” that falls, to `
       + `${percent(gentle.misleading[thing])}. The head clearly matters, but `
       + "we can’t say yet what it is for. The other three findings hold both ways.", tryIt(misleading)),

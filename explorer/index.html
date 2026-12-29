@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Follow a thought</title>
-<meta name="description" content="Ask a tiny language model a question about a story, and watch it look back through the story until it knows the answer.">
+<meta name="description" content="Ask a tiny language model a question about a story, and watch attention gather information until it predicts an answer.">
 <meta name="viewport" content="width=device-width">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23ffc628'/%3E%3Cpath d='M4 11q4-9 8 0' fill='none' stroke='%231b1c20' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
@@ -22,8 +22,10 @@
     <a class="source" href="https://github.com/barrybecker4/tiny-LLM/tree/master/model">The model’s code: under 1,000 lines</a>
   </nav>
   <h1>Follow a thought</h1>
-  <p>This tiny language model reads a story and works out the answer to a question. Ask it something, then watch
-    it look back through the story, layer by layer, until it knows.</p>
+  <p>This tiny language model turns a story into rows of numbers, then predicts the next word. Ask it something, then watch
+    each position gather information from earlier ones, layer by layer, until the final “?” becomes an answer.</p>
+  <p>The model is practicing guessing the next word, so each position can use only itself and earlier positions — never the
+    words after it.</p>
   <div id="asker" class="asker"></div>
 </header>
 
@@ -40,7 +42,7 @@
   <section class="ladder" aria-labelledby="guess-title">
     <div class="top">
       <h2 id="guess-title"></h2>
-      <button id="play">Watch it think</button>
+      <button id="play">Watch it work</button>
     </div>
     <ol id="stages"></ol>
     <p id="verdict"></p>
@@ -49,8 +51,10 @@
 
   <section class="heads" aria-labelledby="heads-title">
     <h2 id="heads-title"></h2>
-    <p>Every layer has 8 heads, and each looks back in its own way. Nobody told them what to look for. The big picture
-      blends them all equally. Click a head to see what it sees alone.</p>
+    <p>Every layer has 8 <strong>attention heads</strong>, and each gathers information in its own way. Some start with a
+      built-in preference for nearby earlier words, stronger for some heads than others. Training decides what information
+      each head gathers. Nobody taught the model a rule for finding the ball. The big picture blends them all equally.
+      Click a head to see what it matches alone.</p>
     <div id="heads"></div>
   </section>
 
@@ -58,18 +62,29 @@
     <h2>What am I looking at?</h2>
     <dl>
       <div><dt>The highlighter</dt>
-      <dd>Shows <strong>attention</strong>: which earlier words a word collects information from, and how much. It always
-        adds up to 100%. A word can look at itself, but never at the words after it.</dd></div>
+      <dd>Shows <strong>attention</strong>: which earlier positions a word’s numbers match, and how strongly. The shares
+        always add up to 100%. A position can match itself, but never the words after it.</dd></div>
       <div><dt>A layer</dt>
-      <dd>One round of thinking. Each word looks back, then processes what it found. The next layer starts from there,
-        so a word like “garden” may already carry news it collected from other words.</dd></div>
+      <dd>One of four successive rounds. First, attention heads gather information from the current and earlier positions.
+        Then <strong>detectors</strong> update each position separately. The next layer starts from there, so a word like
+        “garden” may already carry news collected earlier.</dd></div>
       <div><dt>The guesses</dt>
-      <dd>After every layer but the last, these are a peek: we ask the model for its answer before it has
-        finished. Really, it answers only after the last layer.</dd></div>
+      <dd>After every layer but the last, these are a peek: we turn the current row into next-word chances before the model
+        has finished. Really, it answers only after the last layer.</dd></div>
       <div><dt>Be careful</dt>
-      <dd>Seeing where a model looks is a clue to how it thinks, not proof. Some heads look at words that turn out not to
+      <dd>Seeing where a model looks is a clue to how it works, not proof. Some heads match words that turn out not to
         matter. For stronger evidence, try <a href="surgery.html">brain surgery</a>.</dd></div>
     </dl>
+    <details class="glossary">
+      <summary>Glossary</summary>
+      <dl>
+        <div><dt>Layer</dt><dd>One of the four successive rounds that update every position’s row of numbers.</dd></div>
+        <div><dt>Attention</dt><dd>Comparing one position’s numbers with earlier ones, turning match scores into percentages, and blending what those positions offer.</dd></div>
+        <div><dt>Token</dt><dd>One piece the model reads at a time: a word, a period, or a question mark.</dd></div>
+        <div><dt>Weights</dt><dd>Learned numbers that stay fixed after training. They are the same for every story.</dd></div>
+        <div><dt>Detector</dt><dd>One of 64 pattern checkers after attention in a layer. It fires only if its total is above 0.</dd></div>
+      </dl>
+    </details>
   </section>
 </main>
 <p id="loading">Opening the trained model…</p>
