@@ -204,11 +204,21 @@ function show(id: string): void {
   for (const each of steps) each.hidden = each !== step;
   step.querySelector(".slot")?.append(find("story"));
   drawSteps(at);
+  highlightFlow(step.dataset.stage ?? "");
   reveal(step);
   PICTURES[step.id]?.(isFound(step));
   find("back").hidden = at === 0;
   find("onward").hidden = at === steps.length - 1;
   find("onward").textContent = at === steps.length - 1 ? "" : `Next: ${steps[at + 1].dataset.name}`;
+}
+
+/** Marks where this step sits on the story → numbers → layers → chances path. Training sits beside that path. */
+function highlightFlow(stage: string): void {
+  for (const item of document.querySelectorAll<HTMLElement>("#flow [data-stage]")) {
+    const here = item.dataset.stage === stage;
+    item.toggleAttribute("aria-current", here);
+    item.classList.toggle("current", here);
+  }
 }
 
 function drawSteps(at: number): void {

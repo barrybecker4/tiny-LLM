@@ -75,8 +75,12 @@ function drawOverview(): void {
     heading.scope = "row";
     return make("tr", "", heading, make("td", "", weights.toLocaleString("en-US")));
   })));
-  show("Click any part to look inside", make("p", "", "Pick a head, a detector, or a word at the top. You’ll see all of its "
-    + "connections, and the weights behind them. Weights are the numbers that training adjusted:"), table);
+  show("Click any part to look inside", make("p", "", "Pick an attention head, a detector, or a word at the top. You’ll see all of its "
+    + "connections, and the weights behind them."),
+    make("p", "", make("strong", "", "Learned weights: "), "fixed after training — the numbers that practice adjusted. "
+      + "They stay the same for every story."),
+    make("p", "", make("strong", "", "Current story: "), "the colored rows and lines change with the text you typed."),
+    table);
 }
 
 function drawHead({ layer, index }: Unit): void {
@@ -93,13 +97,14 @@ function drawHead({ layer, index }: Unit): void {
     ["What it adds to the row", blockOf(model, combine, index), "columns"],
   ];
   const total = parts.reduce((sum, [, { values }]) => sum + values.length, 0);
-  show(`Layer ${layer + 1}, head ${index + 1}`,
-    make("p", "", `It looks most at ${most === at ? "the word itself" : `“${wordAt(most)}”`} (${percent(all[most])}), and adds `
-      + "what it finds there to the row. " + (fade === 0 ? "It sees the whole story equally well." : "We built it to favor recent words.")),
-    make("h3", "", `Its ${total.toLocaleString("en-US")} weights`),
+  const distance = fade === 0
+    ? "This attention head has no extra penalty for distance."
+    : "This attention head starts with a built-in preference for nearby earlier words.";
+  show(`Layer ${layer + 1}, attention head ${index + 1}`,
+    make("p", "", `It matches this position’s numbers most strongly with ${most === at ? "the word itself" : `“${wordAt(most)}”`} (${percent(all[most])}), and blends what it finds into the row. ${distance} Training decides what information it gathers.`),
+    make("h3", "", `Its ${total.toLocaleString("en-US")} learned weights`),
     ...parts.map(([title, grid, across]) => weightMap(title, grid, across)),
-    make("p", "hint", "Each column belongs to one of the 64 numbers, in the same order as in the network. The weights stay "
-      + "the same for every story."));
+    make("p", "hint", "Learned weights: fixed after training. Each column belongs to one of the 64 numbers, in the same order as in the network."));
 }
 
 function drawDetector(unit: Unit): void {
@@ -119,7 +124,7 @@ function drawDetector(unit: Unit): void {
     make("h3", "", `Its ${detect.rows + 1 + respond.columns} weights`),
     weightBars("What it listens to", columnOf(detect, index)),
     weightBars("What it adds to the row when it fires", rowOf(respond, index)),
-    make("p", "hint", "Each bar belongs to one of the 64 numbers, in the same order as in the network. The last weight is the "
+    make("p", "hint", "Learned weights: fixed after training. Each bar belongs to one of the 64 numbers, in the same order as in the network. The last weight is the "
       + "starting point."));
 }
 
@@ -128,14 +133,14 @@ function drawNextWord({ index }: Unit): void {
   const chances = activity.words.map((_, i) => rowOf(activity.peeks.at(-1)!, i)[index]);
   const scores = rowOf(activity.scores, at);
   const rank = scores.filter((score) => score > scores[index]).length + 1;
-  const note = `Highlighted: how likely the model thinks it is that ${word} comes right after each word.`;
+  const note = `Highlighted: how likely the model predicts that ${word} comes right after each word.`;
   highlight("word", note, chances, (i) => percent(chances[i]));
   show(`Next word: ${word}`,
     make("p", "", `The 64 numbers times their weights add up to a score of ${signed(scores[index])}. That is number ${rank} of `
       + `${scores.length}, and gives it a chance of ${percent(chances[at])}.`),
-    make("h3", "", `Its ${model.toScores.rows} weights`),
-    weightBars("What speaks for this word, and what against it", columnOf(model.toScores, index)),
-    make("p", "hint", "Each bar belongs to one of the 64 numbers, in the same order as in the network."));
+    make("h3", "", `Its ${model.toScores.rows} learned weights`),
+    weightBars("What raises this word’s score, and what lowers it", columnOf(model.toScores, index)),
+    make("p", "hint", "Learned weights: fixed after training. Each bar belongs to one of the 64 numbers, in the same order as in the network."));
 }
 
 function show(title: string, ...contents: Node[]): void {
@@ -162,7 +167,7 @@ function nameAt(event: MouseEvent): string | undefined {
     return `Number ${index + 1}: ${signed(value)}${change}`;
   }
   if (unit!.kind === "word") return `“${WORDS[index]}”: ${percent(rowOf(activity.peeks.at(-1)!, at)[index])}`;
-  if (unit!.kind === "head") return `Layer ${unit!.layer + 1}, head ${index + 1}`;
+  if (unit!.kind === "head") return `Layer ${unit!.layer + 1}, attention head ${index + 1}`;
   const strength = rowOf(activity.layers[unit!.layer].firing, at)[index];
   return `Detector ${index + 1}: ${strength > 0 ? `fires, ${strength.toFixed(2)}` : "silent"}`;
 }

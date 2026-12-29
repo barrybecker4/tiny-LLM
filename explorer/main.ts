@@ -56,8 +56,8 @@ function describe(): void {
   find("guess-title").textContent = isLast && WORDS[words[from]] === "?" ? "Its answer, layer by layer" : `Its guess for the word after ${word}`;
 
   if (layer === 0) {
-    find("narration").textContent = `${word} hasn’t looked at anything yet. All it knows is which word it is, and that it is `
-      + `word number ${from + 1}. If the model had to guess now, it would say ${guess(0)}.`;
+    find("narration").textContent = `${word} has only its starting row so far: which word it is, and that it is `
+      + `position ${from + 1}. If the model had to guess the next word now, it would say ${guess(0)}.`;
   } else {
     const all = shares(thought);
     const sentences = sentencesOf(words);
@@ -65,9 +65,9 @@ function describe(): void {
       const sentence = sentences.findIndex((positions) => positions.includes(i)) + 1;
       return i === from ? `itself (${percent(all[i])})` : `“${WORDS[words[i]]}” in sentence ${sentence} (${percent(all[i])})`;
     });
-    const change = guess(layer - 1) === guess(layer) ? `its best guess is still ${guess(layer)}`
-      : `its best guess changes from ${guess(layer - 1)} to ${guess(layer)}`;
-    find("narration").textContent = `It looks most at ${seen.join(", then at ")}. After this layer, ${change}.`;
+    const change = guess(layer - 1) === guess(layer) ? `its best next-word guess is still ${guess(layer)}`
+      : `its best next-word guess changes from ${guess(layer - 1)} to ${guess(layer)}`;
+    find("narration").textContent = `Its strongest matches are ${seen.join(", then ")}. After this layer, ${change}.`;
   }
   drawVerdict();
 }
@@ -100,7 +100,7 @@ function drawVerdict(): void {
 function stop(): void {
   clearInterval(timer);
   timer = undefined;
-  play.textContent = "Watch it think";
+  play.textContent = "Watch it work";
 }
 
 function start(): void {

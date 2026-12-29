@@ -22,21 +22,30 @@
     <a class="source" href="https://github.com/barrybecker4/tiny-LLM/tree/master/model">The model’s code: under 1,000 lines</a>
   </nav>
   <h1>How does it find the ball?</h1>
-  <p>Large chatbots are too big to see through. So here is a tiny language model, built from the same kinds of parts, that is small
-    enough to take apart. In about 30 minutes, you’ll be able to explain how it finds an answer.</p>
+  <p>A <strong>language model</strong> is a program that estimates which word comes next in a text. Chatbots use very large ones.
+    This tiny model uses similar parts, and we can see all of them working. In about 30 minutes, you’ll be able to explain how it
+    finds an answer.</p>
 </header>
 
 <main id="lab" class="lesson" hidden>
+  <ol id="flow" class="flow" aria-label="How the model works">
+    <li data-stage="story">Story words</li>
+    <li data-stage="numbers">Rows of numbers</li>
+    <li data-stage="layers">4 layers combine information</li>
+    <li data-stage="chances">Chances for the next word</li>
+    <li data-stage="training" class="side">Training sets the fixed numbers</li>
+  </ol>
   <ol id="steps"></ol>
 
   <!-- To change what the lesson says, change it here. lesson.ts only runs the pictures and the questions. The button
        with "data-right" is the right answer. Every button has a response, with the class "why", in the same order as the buttons. What has the
        class "after" appears once a student has found the right answer. -->
 
-  <section class="step" id="you-first" data-name="You go first" data-minutes="2">
+  <section class="step" id="you-first" data-name="You go first" data-minutes="2" data-stage="story">
     <div class="tell">
       <h2>You go first</h2>
-      <p>Read the story and answer its question.</p>
+      <p>Read the story on the right — or above, if your screen is narrow — and answer its question. The model’s whole job is to
+        answer questions like this by guessing the next word after “?”.</p>
       <div class="quiz">
         <p>Where is the ball?</p>
         <button>kitchen</button><button data-right>garden</button><button>nobody knows</button>
@@ -48,26 +57,26 @@
         <p>Look at what you just did. No sentence says that the ball is in the garden. You had to take <strong>two steps</strong>:
           who has the ball, and where is that person?</p>
         <p>The model you are about to meet gets questions like this right about 97 times out of 100, on stories it has never seen.
-          But nobody told it about the two steps. How does it do that? That is what you’ll find out.</p>
+          Nobody programmed those two steps. Next we’ll see what it calculates instead, starting with turning the story into numbers.</p>
       </div>
     </div>
     <div class="try"><div class="slot"><div id="story"></div></div></div>
   </section>
 
-  <section class="step" id="numbers" data-name="Words become numbers" data-minutes="3">
+  <section class="step" id="numbers" data-name="Words become numbers" data-minutes="3" data-stage="numbers">
     <div class="tell">
       <h2>Words become numbers</h2>
-      <p>A model can’t read. It can only calculate, so every word has to become numbers first.</p>
-      <p>There are two things it needs to know about each word:</p>
+      <p>To guess the next word after “?”, the model must calculate. It can’t use letters, so every word becomes numbers first.</p>
+      <p>There are two facts it needs for each piece of the story:</p>
       <ul>
-        <li><strong>Which word is it?</strong> The model knows 38 words, counting the period and the question mark. Each of them has its own <strong>row
+        <li><strong>Which word is it?</strong> The model has practiced on 38 words, counting the period and the question mark. Each of them has its own <strong>row
           of 64 numbers</strong>.</li>
-        <li><strong>What is its position?</strong> Is it the 1st word of the text, the 2nd, or the 9th? Each position has a row of 64 numbers, too. Order matters:
-          “Ann gave the ball to Bill” is not the same as “Bill gave the ball to Ann”.</li>
+        <li><strong>What is its position?</strong> Is it the 1st word of the text, the 2nd, or the 9th? Each position has a row of 64 numbers too — its
+          <strong>position information</strong>. Order matters: “Ann gave the ball to Bill” is not the same as “Bill gave the ball to Ann”.</li>
       </ul>
       <p>The model adds the two rows, number by number. Now a single row holds both facts.</p>
-      <p>That row is all it has to start with. “Ann” doesn’t know yet what Ann did, or even which words are next to it. It has to find that out from the
-        other words, and you’ll soon see how.</p>
+      <p>That row is all it has to start with. At this stage, “Ann” has no information yet about what Ann did, or which words sit next to it. Later
+        steps will show how other words’ rows get mixed in.</p>
       <p>Click any two words in the story to compare their rows.</p>
       <div class="quiz">
         <p>“Ann” is in this story twice. What is different the second time?</p>
@@ -89,11 +98,11 @@
     </div>
   </section>
 
-  <section class="step" id="next-word" data-name="Guess the next word" data-minutes="3">
+  <section class="step" id="next-word" data-name="Guess the next word" data-minutes="3" data-stage="chances">
     <div class="tell">
       <h2>It only does one thing: guess the next word</h2>
-      <p>After every word, the model gives a chance to each of its 38 words: how likely is it to come next? It can’t do anything else.
-        Click a few words to see its guesses.</p>
+      <p>Those rows of numbers exist for one job. After every position, the model turns the current row into a chance for each of its 38 words:
+        how likely is it to come next? It can’t do anything else. Click a few words to see its guesses.</p>
       <div class="quiz">
         <p>After which of these words can it be almost certain?</p>
         <button>Ann</button><button data-right>went</button><button>the, in “to the”</button>
@@ -117,13 +126,15 @@
     </div>
   </section>
 
-  <section class="step" id="practice" data-name="Practice" data-minutes="3">
+  <section class="step" id="practice" data-name="Practice" data-minutes="3" data-stage="training">
     <div class="tell">
       <h2>It learned by practicing</h2>
-      <p>The model is a big pile of adjustable numbers, <span data-number="weights">109,888</span> of them. At first, they were random. Then it read 300,000 short
+      <p>Where do those useful numbers come from? The model is a big pile of adjustable numbers — <strong>weights</strong> —
+        <span data-number="weights">109,888</span> of them. At first, they were random. Then it practiced on 300,000 short
         stories, and guessed every next word.</p>
-      <p>After every 8 stories, a program worked out for each number: would raising it make the mistakes bigger or smaller? Then it
-        <strong>nudged</strong> each one a little in the better direction. That is all the teaching it ever got.</p>
+      <p>After every 8 stories, a program worked out for each weight: would raising it make the mistakes bigger or smaller? Then it
+        <strong>nudged</strong> each one a little in the better direction. That is all the teaching it ever got. After training, those
+        weights stay fixed for every new story.</p>
       <div class="quiz">
         <p>Make a guess before you touch the slider. What does it learn last?</p>
         <button>To write proper sentences</button><button>To say where Bill is</button><button data-right>To say where the ball is</button>
@@ -147,11 +158,12 @@
     </div>
   </section>
 
-  <section class="step" id="look-back" data-name="Words look back" data-minutes="4">
+  <section class="step" id="look-back" data-name="Words look back" data-minutes="4" data-stage="layers">
     <div class="tell">
       <h2>Words look back</h2>
-      <p>On its own, the word “garden” knows nothing about Bill. To find out more, it looks back at earlier words and collects
-        information from them. This is called <strong>attention</strong>. A word can never look ahead.</p>
+      <p>At first, each row describes only one word and its position. Now we’ll see how the model combines information from different
+        parts of the story. On its own, the row for “garden” has nothing about Bill yet. <strong>Attention</strong> compares that row
+        with earlier ones and blends in what matches. A position can never use words after it.</p>
       <div class="quiz">
         <p>You are the word “garden” in “Bill went to the garden”. Which word would you look at, to be useful later?</p>
         <button data-right>Bill</button><button>went</button><button>the</button>
@@ -160,10 +172,10 @@
         <p class="why">“the” comes before every place and every thing, so it tells you nothing about this story.</p>
       </div>
       <div class="after">
-        <p>The part of the model that does this is called a <strong>head</strong>. It has 32 of them: 8 in each of its 4 layers. Each head
-          looks for something else. Click “kitchen” to see that this one does the same for Ann.</p>
-        <p>Now switch to the other head and click “garden” again. It works one layer later, so “garden” already knows that Bill came. It looks at
-          “Bill” in sentence 2, the moment when he got the ball. Now it can add to its note: <strong>the ball is here, too</strong>.</p>
+        <p>The calculator that does this is called an <strong>attention head</strong>. The model has 32 of them: 8 in each of its 4
+          <strong>layers</strong>. Each head gathers different information. Click “kitchen” to see that this one does the same for Ann.</p>
+        <p>Now switch to the other head and click “garden” again. It works one layer later, so “garden” already carries the note that Bill
+          came. It matches “Bill” in sentence 2, the moment when he got the ball. Now it can add: <strong>the ball is here, too</strong>.</p>
       </div>
     </div>
     <div class="try">
@@ -174,10 +186,11 @@
     </div>
   </section>
 
-  <section class="step" id="layers" data-name="Layer by layer" data-minutes="4">
+  <section class="step" id="layers" data-name="Layer by layer" data-minutes="4" data-stage="layers">
     <div class="tell">
       <h2>The answer takes shape</h2>
-      <p>The model thinks in 4 rounds, called <strong>layers</strong>. In each one, every word looks back, and then processes what it found.</p>
+      <p>One attention pass isn’t enough for the two-step ball question. The model updates every row in 4 successive rounds, called
+        <strong>layers</strong>. In each layer, every word gathers from earlier words, then processes what it found.</p>
       <p>The answer has to come from the last word, “?”. So we ask it after every layer: if you had to answer now, what would you say? Click the layers one by
         one.</p>
       <div class="quiz">
@@ -200,10 +213,11 @@
     </div>
   </section>
 
-  <section class="step" id="change" data-name="Change the story" data-minutes="3">
+  <section class="step" id="change" data-name="Change the story" data-minutes="3" data-stage="layers">
     <div class="tell">
       <h2>Change one word</h2>
-      <p>Is it really following the story, or did it get lucky? Let’s change one name. Now <strong>Ann</strong> goes to the garden, and Bill stays where he is.</p>
+      <p>Seeing attention on “garden” is a clue, not proof. Is the model really following the story, or did it get lucky? Let’s change one name.
+        Now <strong>Ann</strong> goes to the garden, and Bill stays where he is.</p>
       <div class="quiz">
         <p>Where is the ball now?</p>
         <button data-right>kitchen</button><button>garden</button>
@@ -225,10 +239,11 @@
     </div>
   </section>
 
-  <section class="step" id="surgery" data-name="Test the clue" data-minutes="3">
+  <section class="step" id="surgery" data-name="Test the clue" data-minutes="3" data-stage="layers">
     <div class="tell">
       <h2>Looking is a clue, not proof</h2>
-      <p>In layer 3, two heads look from the “?” to the right answer. Head 3 gives “garden” <span data-number="looks3">96%</span> of its attention, and
+      <p>Attention shows which positions were matched. To test what those positions carry, we switch parts off. In layer 3, two attention heads
+        match from the “?” to the right answer. Head 3 gives “garden” <span data-number="looks3">96%</span> of its attention, and
         head 8 gives it <span data-number="looks8">84%</span>.</p>
       <p>To find out which one matters, we switch them off, one at a time.</p>
       <div class="quiz">
@@ -252,18 +267,19 @@
     </div>
   </section>
 
-  <section class="step" id="chatbots" data-name="Large chatbots" data-minutes="3">
+  <section class="step" id="chatbots" data-name="Large chatbots" data-minutes="3" data-stage="chances">
     <div class="tell">
       <h2>Is this how large chatbots work?</h2>
-      <p>Partly. We compare ours with Llama 3.1, because its makers have <a href="https://arxiv.org/abs/2407.21783">published how they built it</a>. Many
+      <p>You’ve followed one continuous path: story words → rows of numbers → layers that combine them → next-word chances. Large chatbots
+        use the same kind of path. We compare ours with Llama 3.1, because its makers have <a href="https://arxiv.org/abs/2407.21783">published how they built it</a>. Many
         other companies keep such details secret.</p>
     </div>
     <div class="both">
       <div>
         <h3>What is the same</h3>
         <ul>
-          <li>It turns words into rows of numbers, and only ever guesses what comes next.</li>
-          <li>It is a transformer: layers of attention heads, each followed by a small network.</li>
+          <li>It turns words into rows of numbers, and only ever predicts what comes next.</li>
+          <li>It is a transformer: layers of attention heads, each followed by <strong>detectors</strong>.</li>
           <li>It learned by practicing, one nudge at a time. Nobody wrote down its rules.</li>
           <li>So nobody knows exactly how it finds its answers. Researchers have to look inside and experiment, as you did.</li>
         </ul>
@@ -301,10 +317,10 @@
     </div>
   </section>
 
-  <section class="step" id="explain" data-name="Explain it" data-minutes="2">
+  <section class="step" id="explain" data-name="Explain it" data-minutes="2" data-stage="chances">
     <div class="tell">
       <h2>Now you explain it</h2>
-      <p>A friend asks: “How does that model know that the ball is in the garden?” Answer in your own words, without looking back.</p>
+      <p>A friend asks: “How does that model predict that the ball is in the garden?” Answer in your own words, without looking back.</p>
       <label for="explanation">Your explanation</label>
       <textarea id="explanation" rows="7"></textarea>
       <button id="compare">Compare it with ours</button>
@@ -331,10 +347,20 @@
       <h3>Go on exploring</h3>
       <ul>
         <li><a href="index.html">Follow a thought</a>: write a story of your own, and try to trick the model.</li>
-        <li><a href="network.html">See the network</a>: look at every head and every neuron at work.</li>
+        <li><a href="network.html">See the network</a>: look at every attention head and every detector at work.</li>
         <li><a href="surgery.html">Brain surgery</a>: which part can you switch off to do the most damage?</li>
         <li><a href="https://github.com/barrybecker4/tiny-LLM">Read the code</a>: the whole model is less than 1,000 lines.</li>
       </ul>
+      <details class="glossary">
+        <summary>Glossary</summary>
+        <dl>
+          <div><dt>Layer</dt><dd>One of the four successive rounds that update every position’s row of numbers.</dd></div>
+          <div><dt>Attention</dt><dd>Comparing one position’s numbers with earlier ones, turning match scores into percentages, and blending what those positions offer.</dd></div>
+          <div><dt>Token</dt><dd>One piece the model reads at a time: a word, a period, or a question mark.</dd></div>
+          <div><dt>Weights</dt><dd>Learned numbers that stay fixed after training. They are the same for every story.</dd></div>
+          <div><dt>Detector</dt><dd>One of 64 pattern checkers after attention in a layer. It fires only if its total is above 0.</dd></div>
+        </dl>
+      </details>
     </div>
   </section>
 

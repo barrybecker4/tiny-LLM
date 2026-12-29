@@ -13,7 +13,7 @@ export function drawHeads(thought: Thought, choose: (head?: number) => void): vo
   const { words, recording, from, layer, head: chosen } = thought;
   list.parentElement!.hidden = layer === 0;
   if (layer === 0) return;
-  title.textContent = `The ${recording.attention[layer - 1].length} heads of layer ${layer}`;
+  title.textContent = `The ${recording.attention[layer - 1].length} attention heads of layer ${layer}`;
   const focused = [...list.children].indexOf(document.activeElement!);
   list.replaceChildren(...recording.attention[layer - 1].map((_, head) => {
     const shares = sharesOfHead(thought, head);
