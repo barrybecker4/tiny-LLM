@@ -61,8 +61,8 @@ test("the lesson takes about 30 minutes, and every question in it has one right 
   const lesson = read("explorer/lesson.html");
   const minutes = [...lesson.matchAll(/data-minutes="(\d+)"/g)].map(([, count]) => Number(count));
   assert.equal(minutes.reduce((total, count) => total + count), 30);
-  const questions = lesson.split('<div class="quiz">').slice(1).map((rest) => rest.slice(0, rest.indexOf("</div>")));
-  assert.ok(questions.length >= 7);
+  const questions = lesson.split(/<div class="quiz[^>]*>/).slice(1).map((rest) => rest.slice(0, rest.indexOf("</div>")));
+  assert.ok(questions.length >= 8);
   for (const question of questions) {
     assert.equal(question.split("data-right").length, 2, question);
     assert.equal(question.split('class="why"').length, question.split("<button").length, question);
@@ -73,9 +73,10 @@ test("a student's notes can be copied as text, even if they skipped things", () 
   const steps = new Map([["one", "First step"], ["two", "Second step"]]);
   const notes = freshNotes("one");
   assert.ok(writeUp(notes, steps).includes("(nothing yet)"));
-  const text = writeUp({ ...notes, started: 0, finished: 32 * 60_000, explanation: "It looks back.", answers: { two: { text: "Bill", right: true } } }, steps);
+  const text = writeUp({ ...notes, started: 0, finished: 32 * 60_000, explanation: "It looks back.", answers: { one: { text: "It will change" }, two: { text: "Bill", right: true } } }, steps);
   assert.ok(text.includes("It looks back.") && text.includes("- Second step: Bill (right)") && text.includes("32 minutes"));
-  assert.ok(!text.includes("First step"));
+  assert.ok(text.includes("- First step: It will change (prediction)"));
+  assert.ok(!writeUp(notes, steps).includes("First step"));
 });
 
 /** One element of a page, found by its class. */

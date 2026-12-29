@@ -39,7 +39,8 @@
 
   <!-- To change what the lesson says, change it here. lesson.ts only runs the pictures and the questions. The button
        with "data-right" is the right answer. Every button has a response, with the class "why", in the same order as the buttons. What has the
-       class "after" appears once a student has found the right answer. -->
+       class "after" appears once a student has found the right answer, or asked for it. In a "prediction", nothing is right or wrong yet:
+       "data-check" says how to test it, and the responses and the "after" parts appear once a student has done that. -->
 
   <section class="step" id="you-first" data-name="You go first" data-minutes="2" data-stage="story">
     <div class="tell">
@@ -165,18 +166,14 @@
       </ol>
       <p>In our training, it combines the mistakes from 8 stories before each adjustment. After training, those weights stay fixed for every new
         story.</p>
-      <div class="quiz">
-        <p>Make a guess before you touch the slider. What does it learn last?</p>
+      <div class="quiz prediction" data-check="Move the slider step by step to 300,000 stories.">
+        <p>Make a prediction before you touch the slider. What does it learn last?</p>
         <button>To write proper sentences</button><button>To say where Bill is</button><button data-right>To say where the ball is</button>
-        <p class="why"><span data-until="5000">Move the slider to 5,000 stories. </span>After 5,000 stories, most of its sentences are proper. But are its
-          answers right by then?</p>
-        <p class="why"><span data-until="40000">Move the slider to 40,000 stories. </span>After 40,000 stories, it knows where Bill is. What does it still get
-          wrong?</p>
-        <p class="why"><span data-until="300000">Move the slider to the end to see it happen. </span>Grammar comes first. Then come the questions that take one step, and last
-          the one that takes two.</p>
+        <p class="why">This came first. After 5,000 stories, most of its sentences were proper, but it still got all three questions wrong.</p>
+        <p class="why">This came next. After 40,000 stories, it knew where Bill is, but it still looked for the ball in the kitchen.</p>
+        <p class="why">This came last. The question takes two steps: who has the ball, and where is that person?</p>
       </div>
       <div class="after">
-        <p>After 40,000 stories, it knows that Bill has the ball and that he is in the garden. But it still looks for the ball in the kitchen!</p>
         <p>One story can’t show in what order it learned. We know the order from many test stories, which you can see in
           <a href="learn.html">Watch it learn</a>. For example, after 5,000 stories, <span data-number="proper">88%</span> of the sentences it wrote in our
           tests were proper, even if the text you see here has a mistake in it.</p>
@@ -351,16 +348,19 @@
         match from the “?” to the right answer. Head 3 gives “garden” <span data-number="looks3">96%</span> of its attention, and
         head 8 gives it <span data-number="looks8">84%</span>.</p>
       <p>Switching a head off stops that head from adding anything to the rows of numbers. Click again to restore it.</p>
-      <p>Head 3 pays the most attention to “garden”. Predict whether switching it off will change the answer, then test it.</p>
-      <div id="predict" class="choices" role="group" aria-label="Your prediction">
-        <button type="button" data-predict="change">Yes — the answer will change</button>
-        <button type="button" data-predict="same">No — still “garden”</button>
+      <div class="quiz prediction" data-check="Switch off head 3 and look at the answer.">
+        <p>Head 3 pays the most attention to “garden”. Make a prediction: will switching it off change the answer?</p>
+        <button>Yes, the answer will change</button><button data-right>No, it will still be “garden”</button>
+        <p class="why">This didn’t happen. Head 3 pays the most attention to “garden”, but the answer is still “garden” without it.</p>
+        <p class="why">This is what happened. A head can pay a lot of attention to the right word, and the answer can still be the same without it.</p>
       </div>
-      <p id="predict-note" class="hint" hidden></p>
-      <p>One story could be luck, so we also asked <span data-number="operations">400</span> questions like this about other stories. Without head 8, the model gets
-        more of them wrong, but most are still right. So other parts must be able to do some of its work.</p>
-      <p>Researchers use experiments like this on large models, too: don’t trust what a part seems to do. Switch it off and see —
-        including in <a href="surgery.html">Brain surgery</a>, where you can try every part.</p>
+      <div class="after">
+        <p>Now restore head 3 and switch off head 8, which pays less attention to “garden”. What is the answer this time?</p>
+        <p>One story could be luck, so we also asked <span data-number="operations">400</span> questions like this about other stories. Without head 8, the model gets
+          more of them wrong, but most are still right. So other parts must be able to do some of its work.</p>
+        <p>Researchers use experiments like this on large models, too: don’t trust what a part seems to do. Switch it off and see —
+          including in <a href="surgery.html">Brain surgery</a>, where you can try every part.</p>
+      </div>
     </div>
     <div class="try">
       <div id="suspects" class="choices" role="group" aria-label="Which head’s attention?"></div>

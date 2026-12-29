@@ -40,7 +40,7 @@ let notes = openNotes(steps[0].id);
 /** Which two story positions the numbers step is comparing. */
 let comparedPair: [number, number] = [...ANN_PAIR];
 
-/** What the picture of each step shows when a student gets there. `found` is whether they have found the right answer. */
+/** What the picture of each step shows when a student gets there. `found` is whether they have seen the right answer. */
 const PICTURES: Record<string, (found: boolean) => void> = {
   "you-first": () => plainStory(words),
   "numbers": () => compareWords(comparedPair),
@@ -51,8 +51,8 @@ const PICTURES: Record<string, (found: boolean) => void> = {
   "change": (found) => followNews(found),
   "surgery": () => testHeads(NOTABLE.onlyLooks),
 };
-/** These pictures would give the answer away, so they only show everything once it is found. */
-const SPOILERS = ["look-back", "change"];
+/** These pictures change with the right answer. Those of two steps would even give it away, so they only show everything once it is found. */
+const REDRAWN = ["next-word", "look-back", "change"];
 
 /** Puts the story on the page without any highlights. */
 function plainStory(numbers: number[], withQuestion = true, choose: (i: number) => void = () => {}): HTMLButtonElement[] {
@@ -194,9 +194,6 @@ async function showMoment(i: number): Promise<void> {
   slider.setAttribute("aria-valuetext", `${stories} stories`);
   [...find("moments").children].forEach((stop, j) => stop.setAttribute("aria-pressed", String(i === j)));
   find("moment-name").textContent = i === 0 ? "Before any practice" : `After practicing on ${stories} stories`;
-  furthest = Math.max(furthest, MOMENTS[i]);
-  // A response shouldn't send students to a moment that they have already passed.
-  for (const request of document.querySelectorAll<HTMLElement>("[data-until]")) request.hidden = furthest >= Number(request.dataset.until);
 
   // Nothing from the previous moment may stay on the page while this one loads.
   if (!opened.has(MOMENTS[i])) {
@@ -216,6 +213,7 @@ async function showMoment(i: number): Promise<void> {
     heading.scope = "row";
     return make("tr", "", heading, make("td", said === right ? "right" : "wrong", said === right ? `${said} ✓` : `${said} ✗ (correct: ${right})`));
   })));
+  if (i === MOMENTS.length - 1) settle("practice");
 }
 
 /** Short role labels for the two heads the lesson examines. These descriptions don’t fit every word. */
@@ -385,6 +383,7 @@ function testHeads(view: HeadPart): void {
     make("div", "", guessCard(label, now),
       make("p", "", multi === undefined ? "" : `Other stories: ${percent(multi)} right`)),
   );
+  if (silenced.length === 1 && silenced[0] === NOTABLE.onlyLooks) settle("surgery");
 }
 
 function choice(text: string, pressed: boolean, choose: () => void): HTMLButtonElement {
@@ -454,26 +453,29 @@ function drawSteps(at: number): void {
 }
 
 /**
- * Shows what a step has to say. After a first guess, students can click every answer to see the response to it. The rest
- * of the step appears when they find the right one. `chosen` is the answer whose response they see.
+ * Shows what a step has to say. A wrong guess gets a response. Once the right answer is found, every answer has its
+ * response below it, and the rest of the step appears. `chosen` is the answer that the student clicked last.
  */
 function reveal(step: HTMLElement, chosen?: HTMLElement): void {
-  const options = [...step.querySelectorAll<HTMLElement>(".quiz button")];
+  const options = optionsOf(step);
+  const predicting = isPrediction(step);
   const guess = notes.answers[step.id];
   const found = isFound(step);
+  const right = options.find((option) => "right" in option.dataset);
   // Someone who comes back to a step sees the right answer if they found it, or else their first guess.
-  chosen ??= options.find((option) => (found ? "right" in option.dataset : option.textContent === guess?.text));
+  chosen ??= found && !predicting ? right : options.find((option) => option.textContent === guess?.text);
   for (const part of step.querySelectorAll<HTMLElement>(".after")) part.hidden = !found;
   step.querySelectorAll<HTMLElement>(".why").forEach((why, i) => {
-    const right = "right" in options[i].dataset;
-    why.hidden = options[i] !== chosen;
-    why.dataset.verdict = right ? "✓ That’s right. " : "✗ Not quite. ";
-    why.classList.toggle("wrong", !right);
+    why.hidden = !found && (predicting || options[i] !== chosen);
+    why.dataset.verdict = predicting ? "" : options[i] === right ? "✓ That’s right. " : found ? "✗ " : "✗ Not quite. ";
+    why.classList.toggle("wrong", options[i] !== right);
   });
   for (const option of options) {
+    const isGuess = option.textContent === guess?.text;
     option.setAttribute("aria-pressed", String(option === chosen));
-    option.classList.toggle("right", found && "right" in option.dataset);
-    option.classList.toggle("first", option.textContent === guess?.text);
+    option.classList.toggle("right", found && !predicting && option === right);
+    option.dataset.mark = !isGuess ? "" : predicting ? "your prediction" : found ? "" : "first guess";
+    option.disabled = found && predicting; // The result is in, so it's too late to predict it.
   }
   // Every quiz response on this step refers to the two “Ann”s, so put that comparison back.
   if (step.id === "numbers" && chosen && (comparedPair[0] !== ANN_PAIR[0] || comparedPair[1] !== ANN_PAIR[1])) {
@@ -481,13 +483,35 @@ function reveal(step: HTMLElement, chosen?: HTMLElement): void {
   }
   const more = step.querySelector<HTMLElement>(".more");
   if (!more) return;
-  more.hidden = !guess;
-  more.textContent = found ? "Click the other answers to see why they don’t fit." : "Try another answer.";
+  more.hidden = !guess || (found && !predicting);
+  more.textContent = !predicting ? "Try another answer."
+    : `Your prediction: “${guess?.text}”. ` + (!found ? `Let’s check. ${step.querySelector<HTMLElement>(".quiz")!.dataset.check}`
+      : guess?.text === right?.textContent ? "The result matches it." : "The result is different.");
+  step.querySelector<HTMLElement>(".stuck")?.toggleAttribute("hidden", found);
 }
 
-/** Has the student found the right answer in this step? A step without a question has nothing to find. */
+/** The answers that a student can choose from in a step. */
+function optionsOf(step: HTMLElement): HTMLButtonElement[] {
+  return [...step.querySelectorAll<HTMLButtonElement>(".quiz button:not(.stuck)")];
+}
+
+/** Does this step ask for a prediction? Then an experiment gives the answer, and no choice is a mistake. */
+function isPrediction(step: HTMLElement): boolean {
+  return step.querySelector(".quiz.prediction") !== null;
+}
+
+/** Has the student seen the right answer in this step? A step without a question has nothing to find. */
 function isFound(step: HTMLElement): boolean {
   return !step.querySelector(".quiz") || notes.answers[step.id]?.right || notes.found.includes(step.id);
+}
+
+/** Shows everything in a step: the student found the right answer, asked for it, or finished the experiment. */
+function settle(id: string): void {
+  if (notes.found.includes(id)) return;
+  notes.found.push(id);
+  saveNotes(notes);
+  reveal(steps.find((step) => step.id === id)!);
+  if (REDRAWN.includes(id)) PICTURES[id](true);
 }
 
 for (const step of steps) {
@@ -495,26 +519,32 @@ for (const step of steps) {
   if (!quiz) continue;
   quiz.role = "group";
   quiz.ariaLive = "polite"; // Reads each response aloud for people who use a screen reader.
+  const options = optionsOf(step);
+  quiz.querySelectorAll(".why").forEach((why, i) => options[i].after(why)); // Each response goes right below its answer.
   quiz.append(make("p", "more hint"));
-  for (const option of quiz.querySelectorAll<HTMLElement>("button")) {
+  for (const option of options) {
     option.addEventListener("click", () => {
-      const before = isFound(step);
       const right = "right" in option.dataset;
-      notes.answers[step.id] ??= { text: option.textContent!, right };
-      if (right && !before) notes.found.push(step.id);
+      if (isPrediction(step)) notes.answers[step.id] = { text: option.textContent! };
+      else notes.answers[step.id] ??= { text: option.textContent!, right };
       saveNotes(notes);
+      if (right && !isPrediction(step)) settle(step.id);
       reveal(step, option);
-      if (right && !before && SPOILERS.includes(step.id)) PICTURES[step.id](true);
     });
   }
+  if (isPrediction(step)) continue;
+  const stuck = button("Show me the explanation", () => {
+    settle(step.id);
+    options.find((option) => "right" in option.dataset)!.focus(); // This button is gone now.
+  });
+  stuck.className = "stuck";
+  quiz.append(stuck);
 }
 
 const milestones = await orExplain(fetchMilestones());
 /** The copies that are ready, and those that are still on their way, by how many stories they had practiced on. */
 const opened = new Map<number, Transformer>([[MOMENTS.at(-1)!, model]]);
 const opening = new Map<number, Promise<Transformer>>();
-/** The most practiced copy that the student has gone to. */
-let furthest = 0;
 
 async function openCopy(practiced: number): Promise<Transformer> {
   if (opened.has(practiced)) return opened.get(practiced)!;
@@ -551,17 +581,6 @@ for (const option of document.querySelectorAll<HTMLElement>("[data-after]")) {
 // On a narrow screen, the chart is further down the page.
 find("show-answer").addEventListener("click", () => find("answer-explained").scrollIntoView({ behavior: "smooth", block: "nearest" }));
 find("compare-anns").addEventListener("click", () => compareWords(ANN_PAIR));
-find("predict").addEventListener("click", (event) => {
-  const option = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-predict]");
-  if (!option) return;
-  for (const button of find("predict").querySelectorAll("button")) {
-    button.setAttribute("aria-pressed", String(button === option));
-  }
-  find("predict-note").hidden = false;
-  find("predict-note").textContent = option.dataset.predict === "change"
-    ? "You predicted the answer will change. Switch head 3 off and check the guess on the right."
-    : "You predicted it will still say “garden”. Switch head 3 off and check the guess on the right.";
-});
 
 for (const name of ["explanation", "confusing"] as const) {
   const field = find<HTMLTextAreaElement>(name);

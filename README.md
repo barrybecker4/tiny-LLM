@@ -188,8 +188,9 @@ find the right place.
 
 ## The lesson
 
-"Take the lesson" leads through all of this in ten steps, from words to an answer. Students make a guess before each discovery. Then they
-can click every other answer, too, and get a hint or a reason for each. At the end, they explain in their own words how the model finds the
+"Take the lesson" leads through all of this in ten steps, from words to an answer. Students make a guess before each discovery. A wrong
+guess gets a hint, the right one gets a reason for every answer, and someone who is stuck can ask for the explanation. Two steps ask for a
+prediction instead, which an experiment then tests. At the end, they explain in their own words how the model finds the
 ball. One step compares it with a large chatbot. What they write stays in their browser, but they can copy it and give it to their teacher.
 
 To change what the lesson says, edit `explorer/lesson.html`. If you change a claim about the model, `tests/lesson.test.ts` should check it.
