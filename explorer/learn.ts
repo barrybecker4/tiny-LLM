@@ -115,9 +115,9 @@ function drawText(text: string, finished: boolean): void {
 
 /** Only a possible story has a right answer. For others, we leave out the mark. */
 function drawAnswer(answer: string, truth: Verdict): (Node | string)[] {
-  const isRight = "answer" in truth && truth.answer === answer;
-  const mark = "problem" in truth ? "" : make("span", isRight ? "right-mark" : "wrong-mark", isRight ? " ✓ right" : " ✗ wrong");
-  return [" ", make("small", "", "Answer "), make("strong", "", answer), mark];
+  const label = make("small", "", "Answer ");
+  if ("problem" in truth) return [" ", label, make("strong", "", answer)];
+  return [" ", label, truth.answer === answer ? make("strong", "right", `${answer} ✓`) : make("strong", "wrong", `${answer} ✗`)];
 }
 
 async function answerQuestion(): Promise<void> {
@@ -130,7 +130,7 @@ async function answerQuestion(): Promise<void> {
   const right = "answer" in truth ? truth.answer : "";
   find("answers").replaceChildren(...guessBars(guesses, guesses[0].word, right), guessKey(guesses.length, "the model’s guess, ✓ = the right answer"));
   const isRight = guesses[0].word === right;
-  find("verdict").className = isRight ? "" : "wrong";
+  find("verdict").className = isRight ? "right" : "wrong";
   find("verdict").replaceChildren(make("strong", "", isRight ? "✓ That’s right." : "✗ That’s wrong."), isRight ? "" : ` The right answer is “${right}”.`);
 }
 

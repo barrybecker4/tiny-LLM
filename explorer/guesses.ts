@@ -9,7 +9,7 @@ export function guessBars(guesses: Guess[], blue: string, right?: string): HTMLE
   return guesses.map(({ word, chance }) => {
     const bar = make("i");
     bar.style.setProperty("--chance", String(chance));
-    return make("span", word === blue ? "guess final" : "guess", make("span", "", word === right ? `${word} ✓` : labelOf(word)), make("span", "", bar), make("span", "", percent(chance)));
+    return make("span", word === blue ? "guess final" : "guess", make("span", "", labelOf(word), word === right ? make("b", "right", " ✓") : ""), make("span", "", bar), make("span", "", percent(chance)));
   });
 }
 

@@ -112,6 +112,7 @@ function drawVerdict(): void {
       `${truth.problem} The model still picks a next word, even when the story doesn’t contain the answer or breaks a rule. `
       + "A high percentage doesn’t mean the answer is correct.");
   } else if (truth.answer === guess.word) {
+    verdict.className = "right";
     verdict.replaceChildren(make("strong", "", "✓ That’s right. "), "We confirmed this answer with a program that tracks where each person and thing is.");
   } else {
     verdict.className = "wrong";

@@ -1,6 +1,6 @@
-/* Colors carry meaning everywhere: the yellow highlighter is where the model looks, blue is what it answers (its best guess), red is
-   wrong or damaged, and pink marks where putting original numbers back restores the original answer. In the lesson, green is a student's
-   right answer. In the network, green and purple are numbers above and below 0. */
+/* Colors carry meaning everywhere: the yellow highlighter is where the model looks, blue is what it answers (its best guess), green is
+   a right answer, red is wrong or damaged, and pink marks where putting original numbers back restores the original answer. In the rows of
+   numbers and in the network, green and purple are numbers above and below 0. */
 :root {
   color-scheme: light dark;
   --page: light-dark(#ffffff, #17181c);
@@ -141,6 +141,7 @@ main { display: grid; grid-template: "story guesses" auto "heads guesses" 1fr "n
 .guess.final { font-weight: 700; }
 .guess.final i { background: var(--answer); opacity: 1; }
 #verdict { margin: 10px 14px 0; }
+#verdict.right strong, .guess .right { color: var(--right); }
 #verdict.wrong strong { color: var(--wrong); }
 
 /* The experiments: watch it learn, brain surgery, and change the story */
@@ -168,8 +169,8 @@ main { display: grid; grid-template: "story guesses" auto "heads guesses" 1fr "n
 #written .hint { margin-top: 0; }
 #written strong { color: var(--answer); }
 #written small, .patterns { font-size: 14px; color: var(--quiet); }
-#written .right-mark { font-size: 14px; color: var(--right); }
-#written .wrong-mark { font-size: 14px; color: var(--wrong); }
+#written .right { color: var(--right); }
+#written .wrong { color: var(--wrong); }
 .patterns { columns: 2; margin: 4px 0 0; padding-left: 20px; }
 .learn .hint { margin-top: 12px; }
 .learn h3 { margin: 0; font-size: 17px; }
@@ -442,7 +443,7 @@ dd { margin: 0; }
 .quiz p:first-child { margin: 0 0 12px; font-weight: 700; }
 .quiz button { margin: 0 8px 8px 0; text-align: left; }
 .quiz button[aria-pressed="true"] { border: 2px solid var(--ink); font-weight: 600; }
-.quiz button.right { background: var(--answer); border-color: var(--answer); color: var(--on-answer); }
+.quiz button.right { background: var(--right); border-color: var(--right); color: var(--on-answer); }
 .quiz button:not([data-mark=""], .stuck)::after { content: attr(data-mark); margin-left: 8px; font-size: 15px; font-weight: 400; }
 .quiz button:disabled { cursor: default; border-color: var(--line); }
 .quiz button.stuck { display: block; margin: 8px 0 0; padding: 4px 0; min-height: 0; border: 0; background: none; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
@@ -489,7 +490,7 @@ dd { margin: 0; }
 .written mark { padding: 1px 4px; border-radius: 4px; background: var(--answer); color: var(--on-answer); }
 .step .try .hint { margin-top: 8px; }
 .written + .hint button { margin-left: 6px; }
-#young-answers .right { font-weight: 700; color: var(--answer); }
+#young-answers .right { font-weight: 700; color: var(--right); }
 #young-answers .wrong { color: var(--wrong); }
 /* The middle of each button is right below the place where the slider stops. */
 #moments { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
