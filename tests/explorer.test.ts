@@ -108,6 +108,18 @@ test("the legends give the right number of possible next words", () => {
   for (const page of ["index", "lesson"]) assert.ok(pageOf(page).includes(`the 3 most likely of ${WORDS.length} possibilities`), page);
 });
 
+test("a mistake in a story comes with an explanation", () => {
+  assert.deepEqual(check("Ann took the ball to the park. Ann took the ball to the garden. Where is the ball?"), {
+    problem: "Look at “Ann took the ball to the garden.” Ann already took the ball. In this world, “took” can introduce each thing only once.",
+  });
+  assert.deepEqual(check("Kim went to the park. Ann took the ball to the kitchen. Where is Bill?"), { problem: "The story never says where Bill is." });
+});
+
+test("the lesson counts the model's tokens right", () => {
+  const wordsOnly = WORDS.filter((word) => /^\w+$/.test(word)).length;
+  assert.ok(pageOf("lesson").includes(`The model knows ${WORDS.length} tokens: ${wordsOnly} words, the period, the question mark, and <strong>end of text</strong>`));
+});
+
 test("every tab points newcomers to the lesson, gives them a task, and leads to the next tab", () => {
   const next = TABS.map((tab) => {
     const page = pageOf(tab);

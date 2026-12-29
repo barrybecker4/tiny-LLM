@@ -94,7 +94,7 @@ function drawText(text: string, finished: boolean): void {
     lines.at(-1)!.append(sentence, " ", isQuestion ? make("strong", "", answer ?? "") : "");
     isStory = !isQuestion;
   });
-  if (finished) lines.push(make("p", "hint", "Here it chose the end-of-text signal."));
+  if (finished) lines.push(make("p", "hint", "Here it chose “end of text”, the signal to stop writing."));
   find("written").replaceChildren(...lines);
 }
 

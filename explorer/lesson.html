@@ -54,7 +54,7 @@
         <p>Where is the ball?</p>
         <button>kitchen</button><button data-right>garden</button><button>nobody knows</button>
         <p class="why">It was there at first. But who had it in the end, and where did that person go?</p>
-        <p class="why">Ann gave the ball to Bill, and Bill took it along when he went to the garden.</p>
+        <p class="why">Ann gave the ball to Bill, and then Bill went to the garden. In this world, a thing goes wherever its holder goes.</p>
         <p class="why">No sentence says it, but you can work it out. Who got the ball in sentence 2?</p>
       </div>
       <div class="after">
@@ -64,21 +64,26 @@
           Nobody programmed those two steps. Next we’ll see what it calculates instead, starting with turning the story into numbers.</p>
       </div>
     </div>
-    <div class="try"><div class="slot"><p id="story-hint" hidden></p><div id="story"></div></div></div>
+    <div class="try">
+      <div class="slot"><p id="story-hint" hidden></p><div id="story"></div></div>
+      <!-- The rules are in rules.ts, because the other tabs show them, too. -->
+      <div id="rules"><h3>The rules of this tiny world</h3></div>
+    </div>
   </section>
 
   <section class="step" id="numbers" data-name="Words become numbers" data-minutes="3" data-stage="numbers">
     <div class="tell">
       <h2>Words become numbers</h2>
-      <p>To guess the next word after “?”, the model must calculate. It can’t use letters, so every word becomes numbers first.</p>
+      <p>To guess the next word after “?”, the model must calculate. It can’t use letters, so the text becomes numbers first. Each word
+        and each punctuation mark is a separate piece, called a <strong>token</strong>.</p>
       <p>The computer needs numbers to calculate. A single ID would tell Ann and Bill apart, but a <strong>list of 64 numbers</strong> gives the model
         more room to record how words are used. Training makes words that are used in similar ways tend to have similar rows. No single number needs
         to have its own meaning.</p>
       <p>There are two facts it needs for each piece of the story:</p>
       <ul>
-        <li><strong>Which word is it?</strong> The model has practiced on 38 words, counting the period and the question mark. Each of them has its own row
-          of 64 numbers.</li>
-        <li><strong>What is its position?</strong> Is it the 1st word of the text, the 2nd, or the 9th? Each position has a row of 64 numbers too — its
+        <li><strong>Which word is it?</strong> The model knows 38 tokens: 35 words, the period, the question mark, and <strong>end of text</strong>, a signal
+          to stop writing. Each of them has its own row of 64 numbers.</li>
+        <li><strong>What is its position?</strong> Is it the 1st token of the text, the 2nd, or the 9th? Punctuation marks count, too. Each position has a row of 64 numbers too — its
           <strong>position information</strong>. Order matters: “Ann gave the ball to Bill” is not the same as “Bill gave the ball to Ann”.</li>
       </ul>
       <p>The model adds the two rows, number by number. Now a single row holds both facts. Here is a simplified toy example of that add:</p>
@@ -110,7 +115,7 @@
   <section class="step" id="next-word" data-name="Guess the next word" data-minutes="3" data-stage="chances">
     <div class="tell">
       <h2>Its basic task: guess the next word</h2>
-      <p>What are those rows of numbers for? After every position, the model turns the current row into a chance for each of its 38 words:
+      <p>What are those rows of numbers for? After every position, the model turns the current row into a chance for each of its 38 tokens:
         how likely is it to come next? Its basic task is to estimate what comes next.</p>
       <div class="quiz">
         <p>After which of these words can it be almost certain?</p>
@@ -273,7 +278,7 @@
         update each position separately, using the information that position now holds.</p>
       <p>The model predicts the next word using the row of numbers at the last position it has read. When the text ends with “Where is the ball?”,
         that position is “?”. Its next-word guess is the answer.</p>
-      <p>At any stage, we can turn the current row at “?” into scores for all 38 possible next pieces, then into chances. These early guesses are only
+      <p>At any stage, we can turn the current row at “?” into scores for all 38 possible next tokens, then into chances. These early guesses are only
         for us to look at. Even the starting row can produce a guess — here “kitchen” at about 62% — before it has gathered information from other
         words. Click the five charts: each one shows the results after that stage, and updates the yellow attention drawing.</p>
       <div class="quiz">
@@ -311,7 +316,8 @@
       <div class="quiz">
         <p>Where is the ball now?</p>
         <button data-right>kitchen</button><button>garden</button>
-        <p class="why">Bill has the ball, and he is still in the kitchen. The model’s answer changes, too.</p>
+        <p class="why">Ann gave Bill the ball in the kitchen. In this world, people stay where they are until they move, so Bill and the ball are still there.
+          The model’s answer changes, too.</p>
         <p class="why">Ann is in the garden now. But does Ann still have the ball? Look at sentence 2.</p>
       </div>
       <div class="after">
@@ -396,8 +402,8 @@
       </div>
       <div>
         <h3>What is different</h3>
-        <p>Large models sometimes split a word into pieces, such as “play” and “ing”. These pieces are called <strong>tokens</strong>. A whole word or a
-          period can be a token, too. Our tiny model never splits a word.</p>
+        <p>For our tiny model, each word and each punctuation mark is one token. Large models sometimes split a word into several tokens, such as “play”
+          and “ing”.</p>
         <table class="counts">
           <thead><tr><td></td><th scope="col">Ours</th><th scope="col">Llama 3.1, largest version</th></tr></thead>
           <tbody>
@@ -499,7 +505,7 @@
         <dl>
           <div><dt>Layer</dt><dd>One of the four successive rounds that update every position’s row of numbers.</dd></div>
           <div><dt>Attention</dt><dd>Comparing one position’s numbers with earlier ones, turning match scores into percentages, and blending what those positions offer.</dd></div>
-          <div><dt>Token</dt><dd>One piece the model reads at a time. In our tiny model, that is a word, a period, or a question mark. Large models also use pieces of words.</dd></div>
+          <div><dt>Token</dt><dd>One piece the model reads at a time. In our tiny model, that is a word, a period, a question mark, or “end of text”. Large models also use pieces of words.</dd></div>
           <div><dt>Weights</dt><dd>Learned numbers that stay fixed after training. They are the same for every story.</dd></div>
           <div><dt>Detector</dt><dd>One of 64 pattern checkers after attention in a layer. It fires only if its total is above 0.</dd></div>
         </dl>

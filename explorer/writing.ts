@@ -40,7 +40,7 @@ export async function writeInto(place: HTMLElement, model: Transformer, seed: nu
       drawPieces(text, words, true);
     }
     drawPieces(text, words, false);
-    caption.textContent = isDone() ? "This is the whole text. " : `Showing the first ${words.length} pieces of a longer text. `;
+    caption.textContent = isDone() ? "This is the whole text. " : `Showing the first ${words.length} tokens of a longer text. `;
     if (!isDone()) caption.append(rest);
   };
   const rest = button("Show the rest", () => {

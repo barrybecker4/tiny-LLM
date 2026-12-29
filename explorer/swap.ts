@@ -6,7 +6,7 @@ import { buildAsker, type Asked } from "./asker.ts";
 import { ROLES, type Findings, type Role } from "./findings.ts";
 import { guessCard, guessKey } from "./guesses.ts";
 import { carriersAt, isPerson, replacements, swapWord, type Swap } from "./news.ts";
-import { button, find, finding, make, percent } from "./page.ts";
+import { button, find, finding, labelOf, make, percent } from "./page.ts";
 import { buildStory, miniStory, sentencesOf } from "./story.ts";
 import { shareTable } from "./table.ts";
 import { best, inkFor, mostSeen } from "./thought.ts";
@@ -57,7 +57,7 @@ function change(at: number, name = words[at]): void {
   const answerMoved = changed.answers.before !== changed.answers.after;
   find("journey").hidden = !answerMoved;
   find("next").hidden = false;
-  find("next").textContent = decode([changed.answers.after]);
+  find("next").textContent = labelOf(decode([changed.answers.after]));
   document.querySelectorAll<HTMLButtonElement>("#story .word").forEach((word, i) => {
     word.classList.toggle("changed", i === at && name !== words[at]);
   });

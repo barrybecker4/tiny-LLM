@@ -1,5 +1,7 @@
 // Small helpers for building the page.
 
+import { END } from "../model/words.ts";
+
 /** Finds a part of the page by its id. */
 export function find<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -29,6 +31,11 @@ export function percent(share: number): string {
   if (rounded === 0 && share > 0) return "<1%";
   // Nothing the model says is ever completely certain.
   return rounded === 100 && share < 1 ? ">99%" : `${rounded}%`;
+}
+
+/** How we show one of the model's tokens. Almost all of them look like themselves. */
+export function labelOf(token: string): string {
+  return token === END ? "end of text" : token;
 }
 
 /** One thing we found, for the bottom of an experiment's page. */

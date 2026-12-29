@@ -12,8 +12,9 @@ import { COLLECTOR, NOTABLE, type Findings } from "./findings.ts";
 import { guessBars, guessCard, guessKey } from "./guesses.ts";
 import { carriersAt, chancesAfterPutBack, swapWord, type Swap } from "./news.ts";
 import { freshNotes, openNotes, saveNotes, writeUp } from "./notes.ts";
-import { button, find, make, percent } from "./page.ts";
+import { button, find, labelOf, make, percent } from "./page.ts";
 import { nameOf, switchOff, type HeadPart } from "./parts.ts";
+import { rulesList } from "./rules.ts";
 import { buildStages, drawStages } from "./stages.ts";
 import { buildStory, drawStory, sentencesOf } from "./story.ts";
 import { best, inkFor, mostSeen, sharesOfHead, type Thought } from "./thought.ts";
@@ -385,7 +386,7 @@ function testHeads(view: HeadPart): void {
   const patient = silenced.length > 0 ? switchOff(model, silenced) : model;
   const now = best(chancesAfter(patient, words), 2);
   find("next").hidden = false;
-  find("next").textContent = now[0].word;
+  find("next").textContent = labelOf(now[0].word);
   const label = silenced.length === 0 ? "Nothing switched off"
     : `With ${silenced.map((each) => `head ${each.head + 1}`).join(" and ")} off`;
   const rightFor = (each?: HeadPart) =>
@@ -658,6 +659,7 @@ addEventListener("hashchange", () => {
   scrollTo({ top: find("steps").offsetTop - 16 });
 });
 
+find("rules").append(rulesList());
 buildStages(model.layers.length, showLayer);
 find("lab").hidden = false;
 show(location.hash.slice(1) || notes.step);

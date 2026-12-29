@@ -17,10 +17,10 @@ export function answerFromText(text: string, question: string): string {
   if (whereThing) return place(sentences, holder(sentences, whereThing[1]));
   const wherePerson = question.match(/^Where is (\w+)\?$/);
   if (wherePerson) return place(sentences, wherePerson[1]);
-  throw new Error(`Not a question I know: ${question}`);
+  throw new Error(`The model doesn’t know this kind of question: “${question}”`);
 }
 
-/** Finds the first thing in a story that could not really happen, or undefined if it all makes sense. */
+/** Explains the first thing in a story that could not really happen, or returns undefined if it all makes sense. */
 export function findMistake(text: string): string | undefined {
   const sentences = split(text);
   for (const [i, sentence] of sentences.entries()) {
@@ -29,14 +29,24 @@ export function findMistake(text: string): string | undefined {
     const move = sentence.match(PATTERNS.went) ?? sentence.match(PATTERNS.took);
     const taken = sentence.match(PATTERNS.took);
     const given = sentence.match(PATTERNS.gave);
-    if (!move && !given) return `Not a sentence I know: ${sentence}`;
-    if (move && isPlaced(move[1]) && place(before, move[1]) === move.at(-1)) return `Already there: ${sentence}`;
-    if (taken && mentions(before, taken[2])) return `Already taken: ${sentence}`;
+    const wrong = (reason: string) => `Look at “${sentence}.” ${reason}`;
+    if (!move && !given) return wrong("The model doesn’t know this kind of sentence.");
+    if (move && isPlaced(move[1]) && place(before, move[1]) === move.at(-1)) {
+      return wrong(`${move[1]} is already in the ${move.at(-1)}. In this world, people only move to a new place.`);
+    }
+    if (taken && mentions(before, taken[2])) {
+      const taker = before.map((each) => each.match(PATTERNS.took)).find((each) => each?.[2] === taken[2])![1];
+      return wrong(`${taker} already took the ${taken[2]}. In this world, “took” can introduce each thing only once.`);
+    }
     if (given) {
       const [, giver, thing, receiver] = given;
-      if (giver === receiver) return `Gave it to themselves: ${sentence}`;
-      if (!mentions(before, thing) || holder(before, thing) !== giver) return `Didn't have it: ${sentence}`;
-      if (isPlaced(receiver) && place(before, receiver) !== place(before, giver)) return `Not together: ${sentence}`;
+      if (giver === receiver) return wrong("In this world, people can only give things to someone else.");
+      if (!mentions(before, thing)) return wrong(`Nobody has taken the ${thing} yet, so ${giver} can’t give it away.`);
+      if (holder(before, thing) !== giver) return wrong(`${holder(before, thing)} has the ${thing}, so ${giver} can’t give it away.`);
+      if (isPlaced(receiver) && place(before, receiver) !== place(before, giver)) {
+        return wrong(`${giver} is in the ${place(before, giver)}, but ${receiver} is in the ${place(before, receiver)}. `
+          + "In this world, people can only give things to someone in the same place.");
+      }
     }
   }
   return undefined;

@@ -1,7 +1,7 @@
 // Draws the model's best guesses, with a bar for how likely it thinks each one is.
 
 import { WORDS } from "../model/words.ts";
-import { make, percent } from "./page.ts";
+import { labelOf, make, percent } from "./page.ts";
 import type { Guess } from "./thought.ts";
 
 /** One of the guesses, usually the model's final one, stands out in blue wherever it ranks. The right answer can get a check mark. */
@@ -9,7 +9,7 @@ export function guessBars(guesses: Guess[], blue: string, right?: string): HTMLE
   return guesses.map(({ word, chance }) => {
     const bar = make("i");
     bar.style.setProperty("--chance", String(chance));
-    return make("span", word === blue ? "guess final" : "guess", make("span", "", word === right ? `${word} ✓` : word), make("span", "", bar), make("span", "", percent(chance)));
+    return make("span", word === blue ? "guess final" : "guess", make("span", "", word === right ? `${word} ✓` : labelOf(word)), make("span", "", bar), make("span", "", percent(chance)));
   });
 }
 

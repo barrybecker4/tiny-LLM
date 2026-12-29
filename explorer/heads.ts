@@ -1,7 +1,7 @@
 // Draws what every head of a layer looks at, each on a tiny copy of the story.
 
 import { WORDS } from "../model/words.ts";
-import { button, find, make, percent } from "./page.ts";
+import { button, find, labelOf, make, percent } from "./page.ts";
 import { miniStory } from "./story.ts";
 import { mostSeen, sharesOfHead, type Thought } from "./thought.ts";
 
@@ -19,7 +19,7 @@ export function drawHeads(thought: Thought, choose: (head?: number) => void): vo
     const shares = sharesOfHead(thought, head);
     const story = miniStory(words, shares, (i) => (i === from ? "from" : i > from ? "later" : ""));
     const [most] = mostSeen(shares, 1);
-    const target = most === from ? "itself" : `“${WORDS[words[most]]}”`;
+    const target = most === from ? "itself" : `“${labelOf(WORDS[words[most]])}”`;
     const card = button("", () => choose(head === chosen ? undefined : head));
     card.append(make("strong", "", `Head ${head + 1}`), story,
       make("small", "", `Looks most at ${target}, ${percent(shares[most])}`));

@@ -1,7 +1,7 @@
 // Draws the story, one sentence on each line, and highlights the words that a word looks at.
 
 import { WORDS } from "../model/words.ts";
-import { find, make, percent } from "./page.ts";
+import { find, labelOf, make, percent } from "./page.ts";
 import { bestGuesses, inkFor, mostSeen, shares, type Thought } from "./thought.ts";
 
 const story = find("story");
@@ -25,7 +25,7 @@ export function sentencesOf(numbers: readonly number[]): number[][] {
 /** Puts a new text on the page. `choose` is called with a word's position when someone clicks it. */
 export function buildStory(numbers: readonly number[], choose: (position: number) => void): void {
   words = numbers.map((number, i) => {
-    const word = make("button", "word", WORDS[number]);
+    const word = make("button", "word", labelOf(WORDS[number]));
     word.type = "button";
     word.addEventListener("click", () => choose(i));
     return word;
@@ -74,7 +74,7 @@ export function drawStory(thought: Thought): void {
     word.setAttribute("aria-pressed", String(i === thought.from));
   });
   next.hidden = thought.from !== words.length - 1;
-  next.textContent = bestGuesses(thought, thought.layer, 1)[0].word;
+  next.textContent = labelOf(bestGuesses(thought, thought.layer, 1)[0].word);
   story.querySelector(".key")?.remove();
   beams.after(attentionKey(thought));
   drawBeams(all, thought.from);

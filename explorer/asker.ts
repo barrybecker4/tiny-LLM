@@ -3,9 +3,10 @@
 import { createRandom } from "../model/random.ts";
 import { writeStory } from "../model/stories.ts";
 import { LONGEST_TEXT } from "../model/transformer.ts";
-import { encode, WORDS } from "../model/words.ts";
+import { encode, END, WORDS } from "../model/words.ts";
 import { PEOPLE, PLACES, THINGS } from "../model/world.ts";
 import { button, find, make } from "./page.ts";
+import { rulesList } from "./rules.ts";
 import { check, fixCapitals, questionsAbout, splitQuestion, unknownWords, type Verdict } from "./text.ts";
 
 const FIRST_TEXT =
@@ -66,13 +67,13 @@ function findProblem(text: string): string | undefined {
   const unknown = unknownWords(text);
   if (unknown.length > 0) {
     const names = unknown.map((word) => `“${word}”`).join(", ");
-    return `The model has never seen ${names}. Open “Words you can use” to see the words it knows.`;
+    return `The model has never seen ${names}. Open “Words and rules” to see the words it knows.`;
   }
-  return encode(text).length > LONGEST_TEXT ? `A text can have at most ${LONGEST_TEXT} words.` : undefined;
+  return encode(text).length > LONGEST_TEXT ? `A text can have at most ${LONGEST_TEXT} tokens, and yours has ${encode(text).length}. Each word and each punctuation mark counts as one.` : undefined;
 }
 
 function explain(text: string, problem: string): string {
-  return text.endsWith("?") ? `To experiment, we need a story that makes sense. ${problem}` : "End your text with a question, or pick one below.";
+  return text.endsWith("?") ? `This tab needs a story that makes sense. ${problem}` : "End your text with a question, or pick one below.";
 }
 
 /** Offers a question about everyone and everything in the story. */
@@ -86,7 +87,7 @@ function drawQuestions(text: string, read: () => void): void {
 }
 
 function wordBank(read: () => void): HTMLElement {
-  const others = WORDS.filter((word) => ![...PEOPLE, ...PLACES, ...THINGS, "<end>"].includes(word));
+  const others = WORDS.filter((word) => ![...PEOPLE, ...PLACES, ...THINGS, END].includes(word));
   const groups = { People: PEOPLE, Places: PLACES, Things: THINGS, Others: others };
   const bank = make("div", "", ...Object.entries(groups).map(([name, words]) =>
     make("div", "", make("span", "", name), ...words.map((word) => button(word, () => {
@@ -97,6 +98,8 @@ function wordBank(read: () => void): HTMLElement {
     })))));
   bank.id = "word-bank";
   const examples = make("em", "", "Ann went to the park. Ann took the ball to the park. Ann gave the ball to Bill.");
-  return make("details", "", make("summary", "", "Words you can use"),
-    make("p", "", "These are the only words the model has ever seen. It knows three kinds of sentences: ", examples), bank);
+  return make("details", "", make("summary", "", "Words and rules"),
+    make("p", "", "The model knows three kinds of sentences: ", examples), make("p", "", "In its tiny world, these rules hold:"), rulesList(),
+    make("p", "", `These are the only words the model has ever seen. Each word and each punctuation mark is a separate piece, called a `, make("strong", "", "token"),
+      ". The model can also produce ", make("strong", "", "end of text"), ", a signal to stop writing."), bank);
 }

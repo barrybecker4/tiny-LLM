@@ -5,7 +5,7 @@ import { WORDS } from "../model/words.ts";
 import { blockOf, flowInto, rowOf, watch, type Activity, type Unit } from "./activity.ts";
 import { buildAsker, type Asked } from "./asker.ts";
 import { Diagram } from "./diagram.ts";
-import { explainOnHover, find, make, percent } from "./page.ts";
+import { explainOnHover, find, labelOf, make, percent } from "./page.ts";
 import { buildStory } from "./story.ts";
 import { inkFor, mostSeen } from "./thought.ts";
 import { fetchModel, orExplain } from "./trained.ts";
@@ -63,7 +63,7 @@ function drawOverview(): void {
   const count = (grids: Grid[]) => grids.reduce((total, { values }) => total + values.length, 0);
   const { heads, detectors, layers } = model.shape;
   const rows: [string, number][] = [
-    [`A row for each of ${WORDS.length} words`, count([model.meanings])],
+    [`A row for each of ${WORDS.length} tokens`, count([model.meanings])],
     [`A row for each of ${model.positions.rows} positions`, count([model.positions])],
     [`${layers * heads} heads`, count(model.layers.flatMap(({ heads, combine }) => [...heads.flatMap((head) => head.grids), combine]))],
     [`${layers * detectors} detectors`, count(model.layers.flatMap((layer) => [layer.detect, layer.eagerness, layer.respond]))],
@@ -129,7 +129,7 @@ function drawDetector(unit: Unit): void {
 }
 
 function drawNextWord({ index }: Unit): void {
-  const word = `“${WORDS[index]}”`;
+  const word = `“${labelOf(WORDS[index])}”`;
   const chances = activity.words.map((_, i) => rowOf(activity.peeks.at(-1)!, i)[index]);
   const scores = rowOf(activity.scores, at);
   const rank = scores.filter((score) => score > scores[index]).length + 1;
@@ -153,7 +153,7 @@ function columnOf(grid: Grid, column: number): Float64Array {
 }
 
 function wordAt(position: number): string {
-  return WORDS[activity.words[position]];
+  return labelOf(WORDS[activity.words[position]]);
 }
 
 /** What a part of the picture is, for the note next to the mouse. */
@@ -166,7 +166,7 @@ function nameAt(event: MouseEvent): string | undefined {
     const change = row === 0 ? "" : ` (${signed(rowOf(activity.rows[row - 1], at)[index])} before)`;
     return `Number ${index + 1}: ${signed(value)}${change}`;
   }
-  if (unit!.kind === "word") return `“${WORDS[index]}”: ${percent(rowOf(activity.peeks.at(-1)!, at)[index])}`;
+  if (unit!.kind === "word") return `“${labelOf(WORDS[index])}”: ${percent(rowOf(activity.peeks.at(-1)!, at)[index])}`;
   if (unit!.kind === "head") return `Layer ${unit!.layer + 1}, attention head ${index + 1}`;
   const strength = rowOf(activity.layers[unit!.layer].firing, at)[index];
   return `Detector ${index + 1}: ${strength > 0 ? `fires, ${strength.toFixed(2)}` : "silent"}`;

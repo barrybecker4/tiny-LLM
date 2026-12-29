@@ -249,6 +249,7 @@ The `explorer/` folder has the web pages. Each page has a program of its own: `l
 - `news.ts` changes a name and finds out which words carry the news.
 - `findings.ts` says what we measured, and `demos/experiments.ts` measures it.
 - `notes.ts` remembers what a student did in the lesson.
+- `rules.ts` has the rules of the tiny world in words, for the lesson and the other pages.
 - `excerpt.ts` finds a piece of the code by its name, for "See the code".
 
 `welcome.ts` points newcomers to the lesson. The other files draw parts of the pages. `serve.ts` hands everything to your browser, and `build.ts` makes the website.

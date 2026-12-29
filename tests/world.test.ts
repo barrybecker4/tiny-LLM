@@ -35,10 +35,11 @@ test("the checker agrees with answers worked out by hand", () => {
 });
 
 test("the checker notices impossible stories", () => {
-  assert.match(findMistake("Ann gave the ball to Bill.")!, /Didn't have it/);
-  assert.match(findMistake("Bill went to the park. Ann took the ball to the garden. Ann gave the ball to Bill.")!, /Not together/);
-  assert.match(findMistake("Ann took the ball to the park. Bill took the ball to the garden.")!, /Already taken/);
-  assert.match(findMistake("Ann went to the park. Ann went to the park.")!, /Already there/);
+  assert.match(findMistake("Ann gave the ball to Bill.")!, /Nobody has taken the ball yet/);
+  assert.match(findMistake("Ann took the ball to the park. Ann gave the ball to Bill. Ann gave the ball to Kim.")!, /Bill has the ball, so Ann can’t/);
+  assert.match(findMistake("Bill went to the park. Ann took the ball to the garden. Ann gave the ball to Bill.")!, /Ann is in the garden, but Bill is in the park/);
+  assert.match(findMistake("Ann took the ball to the park. Bill took the ball to the garden.")!, /Look at “Bill took the ball to the garden.” Ann already took the ball/);
+  assert.match(findMistake("Ann went to the park. Ann went to the park.")!, /Ann is already in the park/);
 });
 
 test("the world tracks the plan's example", () => {

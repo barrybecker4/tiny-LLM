@@ -4,7 +4,7 @@ import { record } from "../model/recorder.ts";
 import { WORDS } from "../model/words.ts";
 import { buildAsker, type Asked } from "./asker.ts";
 import { drawHeads } from "./heads.ts";
-import { find, make, percent } from "./page.ts";
+import { find, labelOf, make, percent } from "./page.ts";
 import { buildStages, drawStages } from "./stages.ts";
 import { buildStory, drawStory, sentencesOf } from "./story.ts";
 import type { Verdict } from "./text.ts";
@@ -48,8 +48,8 @@ function show(change: Partial<Thought>, keepPlaying = false): void {
 /** Says in words what the picture shows. */
 function describe(): void {
   const { words, from, layer, head } = thought;
-  const word = `“${WORDS[words[from]]}”`;
-  const guess = (at: number) => `“${bestGuesses(thought, at, 1)[0].word}”`;
+  const word = `“${labelOf(WORDS[words[from]])}”`;
+  const guess = (at: number) => `“${labelOf(bestGuesses(thought, at, 1)[0].word)}”`;
   const isLast = from === words.length - 1;
   const looker = head === undefined ? `layer ${layer}` : `layer ${layer}, head ${head + 1}`;
   find("where-title").textContent = layer === 0 ? `Before layer 1: ${word} is on its own` : `Attention in ${looker}: which words ${word} draws on`;
@@ -57,13 +57,13 @@ function describe(): void {
 
   if (layer === 0) {
     find("narration").textContent = `${word} has only its starting row so far: which word it is, and that it is `
-      + `position ${from + 1}. If the model had to guess the next word now, it would say ${guess(0)}.`;
+      + `position ${from + 1}, where each word and punctuation mark counts. If the model had to guess the next word now, it would say ${guess(0)}.`;
   } else {
     const all = shares(thought);
     const sentences = sentencesOf(words);
     const seen = mostSeen(all, 2).filter((i) => all[i] >= 0.05).map((i) => {
       const sentence = sentences.findIndex((positions) => positions.includes(i)) + 1;
-      return i === from ? `itself (${percent(all[i])})` : `“${WORDS[words[i]]}” in sentence ${sentence} (${percent(all[i])})`;
+      return i === from ? `itself (${percent(all[i])})` : `“${labelOf(WORDS[words[i]])}” in sentence ${sentence} (${percent(all[i])})`;
     });
     const change = guess(layer - 1) === guess(layer) ? `its best next-word guess is still ${guess(layer)}`
       : `its best next-word guess changes from ${guess(layer - 1)} to ${guess(layer)}`;
@@ -81,16 +81,17 @@ function drawVerdict(): void {
   if (from < words.length - 1) {
     const really = WORDS[words[from + 1]];
     const chance = bestGuesses(thought, layers, WORDS.length).find(({ word }) => word === really)!.chance;
-    verdict.replaceChildren("Really, the next word is ", make("strong", "", `“${really}”`), `. The model gave it ${percent(chance)}. `
+    verdict.replaceChildren("Really, the next word is ", make("strong", "", `“${labelOf(really)}”`), `. The model gave it ${percent(chance)}. `
       + (chance < 0.5 ? "Many words in a story can’t be predicted, because nobody knows who will do what next." : ""));
     return;
   }
   if (WORDS[words[from]] !== "?") return void verdict.replaceChildren("End your text with a question to get an answer.");
   if ("problem" in truth) {
     verdict.replaceChildren(make("strong", "", "This can’t be checked. "),
-      `The story breaks a rule of the tiny world, or doesn’t say enough, so the model may well be confused. ${truth.problem}`);
+      `${truth.problem} The model still picks a next word, even when the story doesn’t contain the answer or breaks a rule. `
+      + "A high percentage doesn’t mean the answer is correct.");
   } else if (truth.answer === guess.word) {
-    verdict.replaceChildren(make("strong", "", "✓ That’s right. "), "A separate program that follows the rules of the world agrees.");
+    verdict.replaceChildren(make("strong", "", "✓ That’s right. "), "We confirmed this answer with a program that tracks where each person and thing is.");
   } else {
     verdict.className = "wrong";
     verdict.replaceChildren(make("strong", "", "✗ That’s wrong. "), `The right answer is “${truth.answer}”. Its attention may show what misled it.`);

@@ -2,7 +2,7 @@
 
 import { WORDS } from "../model/words.ts";
 import { flowInto, flowOutOf, rowOf, type Activity, type Unit } from "./activity.ts";
-import { percent } from "./page.ts";
+import { labelOf, percent } from "./page.ts";
 import { best, mostSeen } from "./thought.ts";
 
 /** The parts of the picture, from bottom to top. Rows of numbers take turns with the units that change them. */
@@ -18,6 +18,8 @@ interface Level {
 const LEFT = 98;
 const WIDTH = 576;
 const RIGHT = LEFT + WIDTH;
+/** The guesses stand to the right of the network. */
+const TOTAL = RIGHT + 122;
 const GAP = 27;
 const HEIGHTS = { row: 11, head: 38, detector: 11, word: 12 };
 /** Numbers in the rows are rarely bigger than this. Bigger ones get the same full color. */
@@ -71,7 +73,7 @@ export class Diagram {
     const straight = Array.from({ length: size }, (_, i) => `M${this.x(start, i)} ${start.top}V${end.top}`).join("");
     const word = top + 78;
     const fan = [0, 21, 42, 63].map((i) => `M${LEFT + WIDTH / 2} ${word - 17}L${this.x(start, i)} ${top + 32}`).join("");
-    svg.setAttribute("viewBox", `0 0 780 ${word + 20}`);
+    svg.setAttribute("viewBox", `0 0 ${TOTAL} ${word + 20}`);
     svg.replaceChildren(...bands, shape("path", { class: "straight", d: straight + fan }), this.lines,
       ...this.marks.flat(), ...this.sources.flat(),
       shape("text", { x: LEFT - 10, y: start.top + 10, class: "side" }, "64 numbers"),
@@ -101,7 +103,7 @@ export class Diagram {
         const all = rowOf(layers[index].attention[i], at);
         const [most] = mostSeen(all, 1);
         mark.style.setProperty("--strength", String(reach[index][i] / furthest));
-        mark.querySelector(".target")!.textContent = WORDS[words[most]];
+        mark.querySelector(".target")!.textContent = labelOf(WORDS[words[most]]);
         mark.querySelector(".share")!.textContent = percent(all[most]);
       }
       mark.classList.toggle("chosen", kind === chosen?.kind && index === chosen.layer && i === chosen.index);
@@ -109,8 +111,8 @@ export class Diagram {
     [activity.meaning, activity.position].forEach((source, s) => {
       this.sources[s].forEach((mark, i) => paint(mark, rowOf(source, at)[i], FULL));
     });
-    this.texts.get("chosen")!.textContent = WORDS[words[at]];
-    const guess = (all: Float64Array) => best(all, 1).map(({ word, chance }) => `${word} ${percent(chance)}`)[0];
+    this.texts.get("chosen")!.textContent = labelOf(WORDS[words[at]]);
+    const guess = (all: Float64Array) => best(all, 1).map(({ word, chance }) => `${labelOf(word)} ${percent(chance)}`)[0];
     this.texts.get("answer")!.textContent = guess(chances);
     layers.forEach((_, layer) => (this.texts.get(`guess ${layer}`)!.textContent = guess(rowOf(peeks[layer + 1], at))));
 
@@ -172,7 +174,7 @@ export class Diagram {
     if (kind === "detector") return shape("circle", { cx: x, cy: top + height / 2, r: 3.9, class: "detector" });
     if (kind === "word") {
       return shape("g", { class: "next-word" }, shape("circle", { cx: x, cy: top + height / 2, r: 5.5 }),
-        shape("text", { transform: `translate(${x + 4} ${top - 5}) rotate(-90)` }, WORDS[i]));
+        shape("text", { transform: `translate(${x + 4} ${top - 5}) rotate(-90)` }, labelOf(WORDS[i])));
     }
     const width = WIDTH / count - 4;
     return shape("g", { class: "head" }, shape("rect", { x: x - width / 2, y: top, width, height, rx: 7 }),
@@ -183,7 +185,7 @@ export class Diagram {
     const [heads, , detectors, last] = this.levels.slice(layer * 4 + 1);
     const label = ({ top, height }: Level, text: string) => shape("text", { x: LEFT - 10, y: top + height / 2 + 5, class: "side" }, text);
     const height = heads.top + heads.height - last.top + 14;
-    return shape("g", {}, shape("rect", { x: 0, y: last.top - 7, width: 780, height, rx: 10, class: "band" }),
+    return shape("g", {}, shape("rect", { x: 0, y: last.top - 7, width: TOTAL, height, rx: 10, class: "band" }),
       shape("text", { x: 12, y: last.top + 10, class: "layer-name" }, `Layer ${layer + 1}`),
       label(detectors, `${detectors.count} detectors`), label(heads, `${heads.count} heads`));
   }
