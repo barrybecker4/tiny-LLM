@@ -15,6 +15,7 @@ import { writeStory } from "../model/stories.ts";
 import { Transformer } from "../model/transformer.ts";
 import { decode, encode, WORDS } from "../model/words.ts";
 import { findMistake } from "./checker.ts";
+import { score, SHORTCUTS } from "./shortcuts.ts";
 
 const noModel = !existsSync(new URL("milestones.json", TRAINED)) && "there is no trained model yet: npm run train";
 const noFindings = !existsSync(new URL("findings.json", TRAINED)) && "there are no findings yet: npm run experiments";
@@ -103,8 +104,14 @@ test("the findings support what the pages say about them", { skip: noFindings },
   assert.ok(after(2000).proper < 0.5 && after(2000).rightKind > 0.95);
   assert.ok(after(5000).proper > 0.8 && Object.values(after(5000).right).every((share) => share < 0.5));
   assert.ok(after(40_000).right["where is person"] > 0.85 && after(40_000).right["where is thing"] < 0.6);
+  // The page says that a simple trick finds an object about as often as that model.
+  const random = createRandom(8);
+  const stories = Array.from({ length: 6000 }, () => writeStory(random, "test")).filter(({ kind }) => kind === "where is thing");
+  const trick = score(SHORTCUTS["say the last one mentioned alongside the subject"], stories);
+  assert.ok(Math.abs(trick - after(40_000).right["where is thing"]) < 0.04, String(trick));
   assert.ok(after(80_000).right["who has thing"] > 0.95 && after(80_000).right["where is thing"] < 0.7);
   assert.ok(after(120_000).right["where is thing"] > 0.85);
+  for (const practiced of [240_000, 300_000]) assert.ok(Object.values(after(practiced).right).every((share) => share >= 0.97));
 
   const without = ({ layer, head }: { layer: number; head: number }) =>
     surgery.parts.find(({ part }) => part.kind === "head" && part.layer === layer && part.head === head)!;

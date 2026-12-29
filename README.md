@@ -142,7 +142,8 @@ Seeing where a model looks is a clue to how it thinks. To test a clue, you have 
 happens. Three pages of `npm run explore` let you do that. Each one also shows what we found on many stories,
 because a single example may be luck.
 
-**Watch it learn.** Drag a slider to bring back the model as it was at any moment during training. It learns in stages:
+**Watch it learn.** Drag a slider to bring back the model as it was at any moment during training, and see its
+scores as a table or as a line chart. It learns in stages:
 
 | Stories practiced on | Proper sentences | Where is Ann? | Who has the ball? | Where is the ball? |
 |---|---|---|---|---|

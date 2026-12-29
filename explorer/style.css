@@ -155,7 +155,8 @@ main { display: grid; grid-template: "story guesses" auto "heads guesses" 1fr "n
 .shares .share { height: 38px; padding: 0; text-align: center; border-radius: 4px; background: color-mix(in oklab, var(--answer) calc(var(--share) * 100%), var(--page)); }
 .shares .share.dark { color: var(--on-answer); }
 .shares thead .current { color: var(--ink); font-weight: 700; }
-.shares .share.current { box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--ink); }
+.shares .share.current { position: relative; z-index: 1; box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--ink); }
+.shares .group th { width: auto; padding-top: 10px; text-align: left; font-size: 14px; font-weight: 400; color: var(--quiet); }
 #snapshot { display: block; width: calc(100% - 100% / var(--columns) + 20px); height: 40px; margin: 0 calc(50% / var(--columns) - 10px); accent-color: var(--answer); cursor: pointer; }
 
 .learn .wide, .surgery .wide { grid-area: auto; grid-column: 1 / -1; }
@@ -165,6 +166,32 @@ main { display: grid; grid-template: "story guesses" auto "heads guesses" 1fr "n
 #written p { margin-bottom: 6px; }
 #written .hint { margin-top: 0; }
 #written strong { color: var(--answer); }
+#written small, .patterns { font-size: 14px; color: var(--quiet); }
+#written .right-mark { font-size: 14px; color: var(--right); }
+#written .wrong-mark { font-size: 14px; color: var(--wrong); }
+.patterns { columns: 2; margin: 4px 0 0; padding-left: 20px; }
+.learn .hint { margin-top: 12px; }
+.learn h3 { margin: 0; font-size: 17px; }
+#story-so-far + .top { margin-top: 12px; }
+#skills { padding: 0 4px 4px; }
+#views button { min-height: 34px; padding: 3px 12px; font-size: 14px; }
+
+/* The same scores as lines. These colors only tell the lines apart. */
+#skills[data-view="table"] .chart, #skills[data-view="lines"] tbody:not(.chart) { display: none; }
+.chart { --a: light-dark(#257de0, #338ced); --b: light-dark(#f47230, #e76624); --c: light-dark(#00b894, #00a888); --d: light-dark(#f2a600, #d28e05); }
+.series-0 { --series: var(--a); } .series-1 { --series: var(--b); } .series-2 { --series: var(--c); } .series-3 { --series: var(--d); }
+.shares .chart td { padding: 14px 0; vertical-align: top; }
+.chart ul { margin: 0; padding: 0; list-style: none; font-size: 14px; font-weight: 400; }
+.chart li { margin-bottom: 8px; padding: 0 10px 0 20px; position: relative; }
+.chart li::before { content: ""; position: absolute; left: 0; top: 8px; width: 14px; height: 3px; border-radius: 2px; background: var(--series); }
+.plot { position: relative; height: 230px; cursor: pointer; }
+.plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.plot :is(line, polyline) { vector-effect: non-scaling-stroke; }
+.plot line { stroke: var(--line); stroke-width: 1px; }
+.plot polyline { fill: none; stroke: var(--series); stroke-width: 2px; stroke-linejoin: round; }
+.plot span { position: absolute; left: 0; translate: 0 -50%; padding-right: 4px; font-size: 12px; line-height: 1; color: var(--quiet); background: var(--page); pointer-events: none; }
+.here { position: absolute; inset-block: 0; width: 0; border-left: 1px solid var(--quiet); }
+.here i { position: absolute; left: -5.5px; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--series); box-shadow: 0 0 0 2px var(--page); }
 .improper { text-decoration: underline wavy var(--wrong) 1.5px; text-underline-offset: 4px; }
 .learn .asker { margin: 14px 0 22px; }
 
@@ -259,7 +286,7 @@ main { display: grid; grid-template: "story guesses" auto "heads guesses" 1fr "n
 #network .chosen-word { fill: var(--page); stroke: var(--answer); stroke-width: 3; }
 #network .chosen-text { text-anchor: middle; font-size: 18px; }
 #network .final { fill: var(--answer); font-weight: 700; }
-#tip { position: fixed; z-index: 1; padding: 3px 9px; font-size: 14px; border-radius: 6px; background: var(--ink); color: var(--page); pointer-events: none; }
+#tip { position: fixed; z-index: 1; padding: 3px 9px; font-size: 14px; white-space: pre-line; border-radius: 6px; background: var(--ink); color: var(--page); pointer-events: none; }
 #tip:empty { display: none; }
 .network .word { min-width: 32px; margin-top: 20px; padding: 2px 4px; font-size: 18px; }
 .network .word::before { font-size: 12px; line-height: 15px; }

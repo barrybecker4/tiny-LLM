@@ -28,13 +28,13 @@
     <div>
       <h1>Watch it learn</h1>
       <p><strong>This tab shows how practice turned random numbers into right answers.</strong></p>
-      <p>We saved copies of the model while it practiced on stories. Drag the slider to bring them back.</p>
+      <p>We saved copies of the model while it practiced on stories. You start with the untrained one. Drag the slider to bring back the others.</p>
     </div>
     <div class="try-this">
       <h2>Try this with the example story</h2>
       <ol>
-        <li>Drag the slider to 0, and read what the model writes.</li>
-        <li>Drag it to the right until most sentences aren’t underlined anymore.</li>
+        <li>Read what the model writes before any practice.</li>
+        <li>Drag the slider to the right until most sentences aren’t underlined anymore.</li>
         <li>Go on until “Where is the ball?” is answered right. Which did it learn first, grammar or answers?</li>
       </ol>
     </div>
@@ -48,6 +48,10 @@
       <button id="play">Watch it learn</button>
     </div>
     <p id="story-so-far" aria-live="polite"></p>
+    <div class="top">
+      <h3 id="skills-title">Percentage correct across tests</h3>
+      <div id="views" class="choices" role="group" aria-label="Show the percentages as"></div>
+    </div>
     <div id="skills" class="scroll"></div>
     <p id="measured" class="hint"></p>
     <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/training.ts#train">See the code: practicing</a>
@@ -66,7 +70,8 @@
         <li>The model’s calculations show how each adjustable number affected that mistake. We slightly adjust all of these numbers in the
           direction that should reduce it, then repeat. This is called <strong>training</strong>.</li>
       </ol>
-      <p>In our training, it combines the mistakes from 8 stories before each adjustment.</p>
+      <p>In our training, it combines the mistakes from 8 stories before each adjustment. The lesson lets you
+        <a href="lesson.html#practice">try this step by step</a>.</p>
     </div>
     <div>
       <table class="counts one-nudge">
@@ -92,14 +97,22 @@
       likely words appear more often, and each new text can be different.</p>
     <div id="written"></div>
     <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/writer.ts#writeOn">See the code: writing</a></p>
-    <p class="hint"><span class="improper">Underlined</span> sentences aren’t proper ones. The others are, but that
-      doesn’t mean they are possible: people may give away things they don’t have. The model can also repeat itself. It only estimates which
-      word is likely to come next, and early in training, its estimates are poor.</p>
+    <p class="hint"><strong>Blue words are the answers the model wrote.</strong> They may be wrong. ✓ or ✗ says whether an answer
+      fits the story. There is no mark if the story is impossible, or never mentions who or what the question is about.</p>
+    <p class="hint"><span class="improper">Underlined</span> sentences aren’t <strong>proper</strong> ones. This has nothing to do with spelling. A proper
+      sentence follows one of these patterns, with any person, object, or place:</p>
+    <ul class="hint patterns">
+      <li>Ann went to the park.</li><li>Ann took the ball to the park.</li><li>Ann gave the ball to Bill.</li>
+      <li>Where is Ann?</li><li>Where is the ball?</li><li>Who has the ball?</li>
+    </ul>
+    <p class="hint">A proper sentence can still be impossible: people may give away objects they don’t have. The model only estimates which word is likely
+      to come next, and early in training, its estimates are poor.</p>
   </section>
 
   <section aria-labelledby="answers-title">
     <h2 id="answers-title">What it answers</h2>
     <div id="asker" class="asker"></div>
+    <h3>This saved model’s top guesses for the next word</h3>
     <div id="answers"></div>
     <p id="verdict"></p>
   </section>

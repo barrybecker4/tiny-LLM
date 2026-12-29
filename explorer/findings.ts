@@ -8,6 +8,11 @@ import type { HeadPart, Part } from "./parts.ts";
 /** Something for each kind of question, usually a number. */
 export type PerKind<T = number> = Record<QuestionKind, T>;
 
+/** What we call each kind of question when the numbers are about many stories. */
+export const KIND_NAMES: PerKind<string> = {
+  "where is person": "Where is a person?", "who has thing": "Who has an object?", "where is thing": "Where is an object?",
+};
+
 export interface Findings {
   /** The snapshot of the trained model that all but the first experiment used. */
   file: string;
