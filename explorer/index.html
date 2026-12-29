@@ -45,11 +45,15 @@
 
 <main id="thinking" hidden>
   <section class="picture" aria-labelledby="where-title">
-    <h2 id="where-title"></h2>
+    <div class="top">
+      <h2 id="where-title"></h2>
+      <button id="back" hidden></button>
+    </div>
+    <p id="why-here" class="hint"></p>
     <p id="narration" aria-live="polite"></p>
+    <p class="how-to"><strong>Click a word to see which earlier words it draws on and which word the model expects after it.</strong> You can also use the
+      arrow keys: left and right change the word, up and down change the layer.</p>
     <div id="story"></div>
-    <p class="hint">Click any word to look from there. Or use the arrow keys: left and right change the word, up and
-      down change the layer.</p>
     <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/transformer.ts#Head.attention">See the code: where a head looks</a></p>
   </section>
 
@@ -58,6 +62,7 @@
       <h2 id="guess-title"></h2>
       <button id="play">Watch it work</button>
     </div>
+    <p class="how-to"><strong>Click a layer to see its attention.</strong></p>
     <ol id="stages"></ol>
     <p class="bars-key">Blue = the model’s final guess. Each percentage is the chance of a next word. Showing the 3 most likely of 38 possibilities.</p>
     <p id="verdict"></p>
@@ -65,13 +70,19 @@
   </section>
 
   <section class="heads" aria-labelledby="heads-title">
-    <h2 id="heads-title"></h2>
-    <p>Every layer has 8 <strong>attention heads</strong>, and each gathers information in its own way. Some start with a
-      built-in preference for nearby earlier words, stronger for some heads than others. Training decides what information
-      each head gathers. Nobody taught the model a rule for finding the ball. The main drawing shows the average of
-      all 8 heads. Each head divides up its own 100%, so different heads can pay a lot of attention to the same word. In the small
-      drawings, every block is a word, and the colors mean the same as above. Click a head to see what it matches alone.</p>
+    <div class="top">
+      <h2 id="heads-title"></h2>
+      <button id="average" hidden>Show average of all 8 heads</button>
+    </div>
+    <p>Each of these 8 <strong>attention heads</strong> calculates its own attention. The main drawing averages them. Every card shows the three
+      words that one head draws on most. Each head divides up its own 100%, so different heads can pay a lot of attention to the same word.</p>
+    <p class="how-to"><strong>Click a head to see its attention in the main drawing.</strong></p>
     <div id="heads"></div>
+    <details>
+      <summary>How does a head choose?</summary>
+      <p>Some heads start with a built-in preference for nearby earlier words, stronger for some heads than others. Training decides what
+        information each head gathers. Nobody taught the model a rule for finding the ball.</p>
+    </details>
   </section>
 
   <section class="notes">

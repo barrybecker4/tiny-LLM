@@ -20,6 +20,8 @@ const model = await orExplain(fetchModel());
 const layers = model.layers.length;
 let thought: Thought;
 let truth: Verdict;
+/** Why we chose the layer that you see, unless you chose it yourself. */
+let whyHere = "";
 let timer: ReturnType<typeof setInterval> | undefined;
 
 /** Lets the model read a text. */
@@ -32,7 +34,10 @@ function read(asked?: Asked): void {
   const { at, layer, head } = openSession().place;
   thought = { words, recording: record(model, words), from: at ?? words.length - 1, layer: layer ?? 0, head };
   // Without a layer from another page, start at the most interesting moment: when the answer takes the lead.
-  thought.layer = layer ?? Math.max(1, settlesAt(thought));
+  const settled = settlesAt(thought);
+  thought.layer = layer ?? Math.max(1, settled);
+  whyHere = layer !== undefined ? "" : `Showing layer ${thought.layer}, ` + (settled === 0 ? `although “${finalGuess()}” was the top guess from the start.`
+    : `where “${finalGuess()}” became and remained the top guess. Click “Before layer 1” to start at the beginning.`);
   buildStory(words, (from) => show({ from }));
   draw();
 }
@@ -42,8 +47,13 @@ function show(change: Partial<Thought>, keepPlaying = false): void {
   if (!keepPlaying) stop();
   thought = { ...thought, ...change };
   if (change.layer !== undefined && !("head" in change)) thought.head = undefined; // Every layer has its own heads.
+  whyHere = "";
   savePlace({ at: thought.from, layer: thought.layer, head: thought.head });
   draw();
+}
+
+function finalGuess(): string {
+  return labelOf(bestGuesses(thought, layers, 1)[0].word);
 }
 
 function draw(): void {
@@ -60,7 +70,10 @@ function describe(): void {
   const guess = (at: number) => `“${labelOf(bestGuesses(thought, at, 1)[0].word)}”`;
   const isLast = from === words.length - 1;
   const looker = head === undefined ? `layer ${layer}` : `layer ${layer}, head ${head + 1}`;
-  find("where-title").textContent = layer === 0 ? `Before layer 1: ${word} is on its own` : `Attention in ${looker}: which words ${word} draws on`;
+  find("where-title").textContent = layer === 0 ? `Before layer 1: ${word} is on its own` : `Attention during ${looker}: which words ${word} draws on`;
+  find("why-here").textContent = whyHere;
+  find("back").hidden = isLast;
+  find("back").textContent = `Back to ${WORDS[words.at(-1)!] === "?" ? "the question" : "the last word"}`;
   find("guess-title").textContent = isLast ? "Prediction: chance of each next word" : `Prediction: chance of each word after ${word}`;
 
   if (layer === 0) {
@@ -133,6 +146,10 @@ document.addEventListener("keydown", (event) => {
   if (!(event.key in moves)) return;
   event.preventDefault();
   show(moves[event.key]);
+});
+find("back").addEventListener("click", () => {
+  show({ from: thought.words.length - 1 });
+  document.querySelector<HTMLElement>("#story [aria-pressed='true']")?.focus(); // This button is gone now.
 });
 play.addEventListener("click", () => (timer === undefined ? start() : stop()));
 

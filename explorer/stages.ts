@@ -21,7 +21,7 @@ export function drawStages(thought: Thought): void {
   const settled = settlesAt(thought);
   const final = bestGuesses(thought, stages.length - 1, 1)[0].word;
   stages.forEach((stage, layer) => {
-    const name = make("span", "stage-name", layer === 0 ? "Before layer 1" : `After layer ${layer}`);
+    const name = make("span", "stage-name", layer === 0 ? "Before layer 1: its guess" : `After layer ${layer}: its guess`);
     if (layer === settled) name.append(make("b", "", `“${labelOf(final)}” takes the lead`));
     stage.replaceChildren(name, ...guessBars(bestGuesses(thought, layer), final));
     if (layer === thought.layer) stage.setAttribute("aria-current", "step");
