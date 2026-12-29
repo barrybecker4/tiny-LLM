@@ -159,7 +159,7 @@ export function softmax(scores: Grid): Grid {
       for (let i = 0; i < width; i++) scores.slopes[row * width + i] += chances[i] * (slopes[i] - average);
     }
   });
-  for (let row = 0; row < scores.rows; row++) result.values.set(chancesFrom(rowOf(scores, row)), row * width);
+  for (let row = 0; row < scores.rows; row++) result.values.set(distribution(rowOf(scores, row)).chances, row * width);
   return result;
 }
 
@@ -170,22 +170,25 @@ export function softmax(scores: Grid): Grid {
  */
 export function surprise(scores: Grid, answers: readonly number[], importance = answers.map(() => 1)): Grid {
   if (answers.length !== scores.rows) throw new Error("Each row of scores needs exactly one right answer.");
-  const total = importance.reduce((a, b) => a + b);
-  const chances = answers.map((_, row) => chancesFrom(rowOf(scores, row)));
+  const totalImportance = importance.reduce((a, b) => a + b);
+  const rows = answers.map((_, row) => distribution(rowOf(scores, row)));
   const result = new Grid(1, 1, [scores], () => {
     // The slope is simply the chance we gave, minus the chance we should have given: 1 if right, 0 if wrong.
     eachCell(scores, (row, column, i) => {
       const ideal = column === answers[row] ? 1 : 0;
-      scores.slopes[i] += result.slopes[0] * (chances[row][column] - ideal) * (importance[row] / total);
+      scores.slopes[i] += result.slopes[0] * (rows[row].chances[column] - ideal) * (importance[row] / totalImportance);
     });
   });
   for (const [row, answer] of answers.entries()) {
-    result.values[0] -= Math.log(chances[row][answer]) * (importance[row] / total);
+    // Compute -log(chance) from the scores, before a tiny chance can round to zero.
+    const { highest, total } = rows[row];
+    const mistake = highest - rowOf(scores, row)[answer] + Math.log(total);
+    result.values[0] += mistake * (importance[row] / totalImportance);
   }
   return result;
 }
 
-function chancesFrom(scores: Float64Array): Float64Array {
+function distribution(scores: Float64Array) {
   let highest = -Infinity;
   for (const score of scores) highest = Math.max(highest, score);
   const chances = new Float64Array(scores.length);
@@ -193,7 +196,7 @@ function chancesFrom(scores: Float64Array): Float64Array {
   for (let i = 0; i < scores.length; i++) chances[i] = scores[i] === -Infinity ? 0 : Math.exp(scores[i] - highest);
   const total = sum(chances);
   for (let i = 0; i < chances.length; i++) chances[i] /= total;
-  return chances;
+  return { chances, highest, total };
 }
 
 function rowOf(grid: Grid, row: number, kind: "values" | "slopes" = "values"): Float64Array {

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { flowInto, flowOutOf, passedAlong, rowOf, watch, type Unit } from "../explorer/activity.ts";
-import { createRandom } from "../model/random.ts";
-import { record } from "../model/recorder.ts";
-import { Transformer } from "../model/transformer.ts";
-import { encode, WORDS } from "../model/words.ts";
+import { flowInto, flowOutOf, passedAlong, rowOf, watch, type Unit } from "../../explorer/activity.ts";
+import { createRandom } from "../../model/random.ts";
+import { record } from "../../model/recorder.ts";
+import { Transformer } from "../../model/transformer.ts";
+import { encode, WORDS } from "../../model/words.ts";
 
 const model = new Transformer(createRandom(3));
 // An untrained model starts with tiny scores. Bigger ones make mistakes easier to see.

@@ -9,7 +9,7 @@ import type { Transformer } from "./transformer.ts";
 import { encode, END } from "./words.ts";
 
 export interface Plan {
-  /** How many practice stories to read in total. Every one is new, so there is no point in memorizing. */
+  /** How many practice stories to generate. A story can repeat by chance. */
   stories: number;
   /** How many stories to read before each nudge. Their slopes add up, which evens out odd examples. */
   storiesPerNudge: number;
@@ -21,10 +21,7 @@ export interface Plan {
 
 export const USUAL_PLAN: Plan = { stories: 300_000, storiesPerNudge: 8, stepSize: 0.0015, warmUp: 500 };
 
-/**
- * How much more an answer counts than any other word. Most words in a story can't be predicted, because
- * nobody knows who will move next. Answers can, so they are where there is something to learn.
- */
+/** Answers count more because they follow from the story. Who moves next is a random choice. */
 const ANSWER_IMPORTANCE = 20;
 
 /** Something to practice on: the words of a text, and how much each of them counts. */
@@ -53,7 +50,7 @@ export function writeExercise(random: Random): Exercise {
 
 /** Starts with small steps, then takes big ones, then ever smaller ones to settle down at the end. */
 export function stepSizeAt(nudge: number, plan: Plan): number {
-  const nudges = plan.stories / plan.storiesPerNudge;
+  const nudges = Math.ceil(plan.stories / plan.storiesPerNudge);
   return plan.stepSize * Math.min(1, (nudge + 1) / plan.warmUp) * (1 - nudge / nudges);
 }
 
@@ -62,12 +59,15 @@ export async function* train(model: Transformer, random: Random, plan: Plan = US
   const learner = new Learner(model.grids);
   const team = new Team(plan.storiesPerNudge);
   try {
-    for (let nudge = 0; nudge * plan.storiesPerNudge < plan.stories; nudge++) {
-      const exercises = Array.from({ length: plan.storiesPerNudge }, () => writeExercise(random));
+    let practiced = 0;
+    for (let nudge = 0; practiced < plan.stories; nudge++) {
+      const count = Math.min(plan.storiesPerNudge, plan.stories - practiced);
+      const exercises = Array.from({ length: count }, () => writeExercise(random));
       const { slopes, surprise } = await team.study(model, exercises);
       load(model, slopes, "slopes");
       learner.nudge(stepSizeAt(nudge, plan));
-      yield { practiced: (nudge + 1) * plan.storiesPerNudge, surprise: surprise / plan.storiesPerNudge };
+      practiced += count;
+      yield { practiced, surprise: surprise / count };
     }
   } finally {
     team.goHome();

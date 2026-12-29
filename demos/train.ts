@@ -30,7 +30,7 @@ if (!more) rmSync(folder, { recursive: true, force: true });
 
 const milestones: Milestone[] = more ? readMilestones() : [];
 const before = { practiced: milestones.at(-1)?.practiced ?? 0, minutes: milestones.at(-1)?.minutes ?? 0 };
-// Continuing starts from another seed, so that the model gets new stories instead of the same ones again.
+// A different seed avoids replaying the same sequence of stories.
 const random = createRandom(1 + before.practiced);
 const model = more ? openTrained() : new Transformer(random);
 // A trained model needs fine-tuning, not big changes, so it takes smaller steps.
@@ -39,7 +39,7 @@ mkdirSync(folder, { recursive: true });
 
 const examRandom = createRandom(2);
 const exam = Array.from({ length: 600 }, () => writeStory(examRandom, "test"));
-console.log(`\n${more ? "Continuing" : "Training"} on ${stories.toLocaleString("en-US")} new stories. `
+console.log(`\n${more ? "Continuing" : "Training"} on ${stories.toLocaleString("en-US")} practice stories. `
   + `The scores are for ${exam.length} test stories it never practices on.\n`);
 console.log("  stories read   minutes   surprise" + QUESTION_KINDS.map((kind) => kind.padStart(18)).join(""));
 if (more) printMilestone(milestones.at(-1)!);
@@ -47,14 +47,16 @@ const start = performance.now();
 if (!more) reachMilestone(0, null);
 
 let total = 0;
-let count = 0;
+let previous = 0;
+let lastMilestone = 0;
 let next = 0;
 for await (const { practiced, surprise } of train(model, random, plan)) {
-  total += surprise;
-  count++;
+  total += surprise * (practiced - previous);
+  previous = practiced;
   if (practiced < plan.stories && practiced < (SNAPSHOTS[next] ?? Infinity)) continue;
-  reachMilestone(practiced, total / count);
-  [total, count] = [0, 0];
+  reachMilestone(practiced, total / (practiced - lastMilestone));
+  lastMilestone = practiced;
+  total = 0;
   while (SNAPSHOTS[next] <= practiced) next++;
 }
 if (!more && !quick) {

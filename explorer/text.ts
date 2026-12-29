@@ -2,7 +2,7 @@
 
 import { PEOPLE, THINGS } from "../model/world.ts";
 import { WORDS } from "../model/words.ts";
-import { answerFromText, findMistake } from "../tests/checker.ts";
+import { answerFromText, findMistake } from "../support/checker.ts";
 
 const spellings = new Map(WORDS.map((word) => [word.toLowerCase(), word]));
 

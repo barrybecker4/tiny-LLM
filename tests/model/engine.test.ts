@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Grid } from "../model/grid.ts";
-import { Learner } from "../model/learner.ts";
-import * as operations from "../model/operations.ts";
-import { createRandom } from "../model/random.ts";
-import { WORDS } from "../model/words.ts";
-import { averageSurprise, Guesser, lowestPossibleSurprise, writeTexts } from "./guesser.ts";
-import { biggestDisagreement, CHAIN, CHECKS } from "./slopes.ts";
+import { Grid } from "../../model/grid.ts";
+import { Learner } from "../../model/learner.ts";
+import * as operations from "../../model/operations.ts";
+import { createRandom } from "../../model/random.ts";
+import { WORDS } from "../../model/words.ts";
+import { averageSurprise, Guesser, lowestPossibleSurprise, writeTexts } from "../../support/guesser.ts";
+import { biggestDisagreement, CHAIN, CHECKS } from "../../support/slopes.ts";
 
 const { add, hideFuture, lookUp, multiply, normalize, scale, softmax, surprise } = operations;
 
@@ -35,6 +35,33 @@ for (const [name, checks] of Object.entries(CHECKS)) {
 
 test("slopes are still right when many operations are chained and grids are reused", () => {
   assert.ok(biggestDisagreement(CHAIN) < 1e-7, `off by ${biggestDisagreement(CHAIN)}`);
+});
+
+test("two mistakes sharing an intermediate grid each contribute their slopes once", () => {
+  const input = gridOf([1]);
+  const doubled = scale(input, 2);
+  scale(doubled, 3).findSlopes();
+  assert.equal(input.slopes[0], 6);
+  scale(doubled, 4).findSlopes();
+  assert.equal(input.slopes[0], 6 + 8);
+});
+
+test("a NaN slope cannot be hidden by a correct slope that follows it", () => {
+  const input = gridOf([1, 2]);
+  const run = () => {
+    const result = new Grid(1, 2, [input], () => input.slopes.set([NaN, result.slopes[1]]));
+    result.values.set(input.values);
+    return result;
+  };
+  assert.ok(!Number.isFinite(biggestDisagreement({ inputs: [input], run })));
+});
+
+test("surprise and its slopes stay finite even when the right chance rounds to zero", () => {
+  const scores = gridOf([1000, 0], [1000, 1000]);
+  const loss = surprise(scores, [1, 0], [3, 1]);
+  assertClose(loss.values, [(3000 + Math.log(2)) / 4]);
+  loss.findSlopes();
+  assertClose(scores.slopes, [0.75, -0.75, -0.125, 0.125]);
 });
 
 test("the slope check notices an operation with wrong slopes", () => {

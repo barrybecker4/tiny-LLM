@@ -5,8 +5,8 @@ import { createRandom } from "../model/random.ts";
 import { scoreModel, type Scorecard } from "../model/scorecard.ts";
 import { QUESTION_KINDS, writeStory, type StorySet } from "../model/stories.ts";
 import { answer, rollDice, writeOn } from "../model/writer.ts";
-import { answerFromText } from "../tests/checker.ts";
-import { score, SHORTCUTS } from "../tests/shortcuts.ts";
+import { answerFromText } from "../support/checker.ts";
+import { score, SHORTCUTS } from "../support/shortcuts.ts";
 import { openTrained, readMilestones } from "./trained.ts";
 
 const seed = Number(process.argv[2] ?? 1000);

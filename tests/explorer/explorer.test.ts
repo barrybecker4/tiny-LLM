@@ -1,19 +1,19 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { openTrained, TRAINED } from "../demos/trained.ts";
-import { NOTABLE } from "../explorer/findings.ts";
-import { fileFor } from "../explorer/serve.ts";
-import { check, fixCapitals, questionsAbout, splitQuestion, unknownWords } from "../explorer/text.ts";
-import { bestGuesses, settlesAt, shares, type Thought } from "../explorer/thought.ts";
-import { createRandom } from "../model/random.ts";
-import { record } from "../model/recorder.ts";
-import { writeStory } from "../model/stories.ts";
-import { Transformer } from "../model/transformer.ts";
-import { encode, WORDS } from "../model/words.ts";
-import { answer, chancesAfter } from "../model/writer.ts";
-import { openSession, savePlace, saveText } from "../explorer/session.ts";
-import { answerFromText, findMistake } from "./checker.ts";
+import { openTrained, TRAINED } from "../../demos/trained.ts";
+import { NOTABLE } from "../../explorer/findings.ts";
+import { fileFor } from "../../explorer/serve.ts";
+import { check, fixCapitals, questionsAbout, splitQuestion, unknownWords } from "../../explorer/text.ts";
+import { bestGuesses, settlesAt, shares, type Thought } from "../../explorer/thought.ts";
+import { createRandom } from "../../model/random.ts";
+import { record } from "../../model/recorder.ts";
+import { writeStory } from "../../model/stories.ts";
+import { Transformer } from "../../model/transformer.ts";
+import { encode, WORDS } from "../../model/words.ts";
+import { answer, chancesAfter } from "../../model/writer.ts";
+import { openSession, savePlace, saveText } from "../../explorer/session.ts";
+import { answerFromText, findMistake } from "../../support/checker.ts";
 
 const noModel = !existsSync(new URL("milestones.json", TRAINED)) && "there is no trained model yet: npm run train";
 
@@ -98,13 +98,14 @@ test("the browser gets everything the page needs, and nothing else", () => {
   visit("/explorer/index.html"); // This page leads to the lesson, which links to all the others.
   assert.ok(visited.has("/model/transformer.ts") && visited.has("/explorer/style.css"));
   for (const page of ["lesson", "network", "learn", "surgery", "swap"]) assert.ok(visited.has(`/explorer/${page}.html`) && visited.has(`/explorer/${page}.ts`));
-  for (const path of ["/package.json", "/.git/config", "/model/../package.json", "/trained/missing.json"]) {
+  assert.ok(visited.has("/support/checker.ts"));
+  for (const path of ["/package.json", "/.git/config", "/model/../package.json", "/trained/missing.json", "/support/slopes.ts"]) {
     assert.equal(fileFor(path), undefined, path);
   }
 });
 
 const TABS = ["follow", "network", "learn", "surgery", "swap"];
-const pageOf = (name: string) => readFileSync(new URL(`../explorer/${name}.html`, import.meta.url), "utf8");
+const pageOf = (name: string) => readFileSync(new URL(`../../explorer/${name}.html`, import.meta.url), "utf8");
 
 test("the legends give the right number of possible next words", () => {
   for (const page of ["follow", "lesson"]) assert.ok(pageOf(page).includes(`the 3 most likely of ${WORDS.length} possibilities`), page);
@@ -135,7 +136,7 @@ test("the lesson and the network say where to look on a wide and on a narrow scr
   assert.ok(pageOf("lesson").includes('Read the story <span class="if-wide">on the right</span><span class="if-narrow">above</span>, and'));
   assert.ok(pageOf("network").includes('<span class="if-wide">beside</span><span class="if-narrow">above</span> the drawing'));
   // The words have to change at the width where the layout does.
-  const style = readFileSync(new URL("../explorer/style.css", import.meta.url), "utf8");
+  const style = readFileSync(new URL("../../explorer/style.css", import.meta.url), "utf8");
   const widthOf = (rule: string) => style.slice(0, style.indexOf(rule)).match(/@media \(max-width: \d+px\)/g)?.at(-1);
   assert.ok(style.includes(".if-wide { display: none; }"));
   for (const rule of ["#you-first .try { order: -1; }", ".side-column, .side-panel { display: contents; }"]) assert.equal(widthOf(rule), widthOf(".if-wide { display: none; }"));
@@ -143,7 +144,7 @@ test("the lesson and the network say where to look on a wide and on a narrow scr
 
 test("a part that only one page styles doesn't share its name with another page", () => {
   // All pages use the same style sheet. The lesson's "compared" once got the style of another page's, and its text overlapped.
-  const style = readFileSync(new URL("../explorer/style.css", import.meta.url), "utf8");
+  const style = readFileSync(new URL("../../explorer/style.css", import.meta.url), "utf8");
   const idsOf = (page: string) => [...pageOf(page).matchAll(/ id="([^"]+)"/g)].map(([, id]) => id);
   const lesson = idsOf("lesson");
   const shared = TABS.flatMap(idsOf).filter((id) => lesson.includes(id) && new RegExp(`(?<!\\w)#${id}(?![\\w-])`).test(style));

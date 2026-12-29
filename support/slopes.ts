@@ -41,8 +41,8 @@ export function biggestDisagreement({ inputs, run }: Calculation): number {
       const below = mistake().values[0];
       values[i] = original;
       const measured = (above - below) / (2 * NUDGE);
-      const difference = Math.abs(slopes[i] - measured);
-      if (!(difference <= biggest)) biggest = difference; // Written this way so that NaN counts as a failure.
+      // Math.max keeps NaN, even if every remaining slope is correct.
+      biggest = Math.max(biggest, Math.abs(slopes[i] - measured));
     }
   }
   return biggest;

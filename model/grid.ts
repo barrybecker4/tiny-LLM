@@ -31,28 +31,25 @@ export class Grid {
     return grid;
   }
 
-  /**
-   * Works backward from this number, the mistake, to fill in the slopes of everything that led to it.
-   * Slopes add up over several mistakes, until a Learner uses them. Call this once for each mistake.
-   */
+  /** Work backward once per mistake. Only the original inputs accumulate slopes across mistakes. */
   findSlopes(): void {
     if (this.values.length !== 1) throw new Error("Only a single number can be the mistake.");
-    this.slopes[0] = 1; // Raising the mistake by some amount raises the mistake by that same amount.
+    const history = this.history();
+    for (const grid of history) if (grid.sources.length) grid.slopes.fill(0);
+    this.slopes[0] += 1; // Raising the mistake by some amount raises the mistake by that same amount.
     // A grid's slopes are complete only after everything calculated from it has passed its share back.
-    for (const grid of this.history().reverse()) grid.passBack();
+    for (const grid of history.reverse()) grid.passBack();
   }
 
   /** Every grid that led to this one, in an order where sources always come before their results. */
   private history(): Grid[] {
-    const visited = new Set<Grid>();
-    const ordered: Grid[] = [];
+    const ordered = new Set<Grid>();
     const visit = (grid: Grid) => {
-      if (visited.has(grid)) return;
-      visited.add(grid);
+      if (ordered.has(grid)) return;
       grid.sources.forEach(visit);
-      ordered.push(grid);
+      ordered.add(grid);
     };
     visit(this);
-    return ordered;
+    return [...ordered];
   }
 }

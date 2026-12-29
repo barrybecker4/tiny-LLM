@@ -1,4 +1,4 @@
-// The rules of the tiny world, in words. The lesson and every tab show them, and tests/checker.ts applies them.
+// The rules of the tiny world, in words. The lesson and every tab show them, and support/checker.ts applies them.
 
 import { make } from "./page.ts";
 

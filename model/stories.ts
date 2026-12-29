@@ -39,12 +39,7 @@ export function writeStory(random: Random, set: StorySet): Story {
   }
 }
 
-/**
- * Writes one practice story and asks about it several times. The same question may come up twice.
- * These stories have extra exercise in what is hardest to learn. There are always 3 things to keep apart, and
- * things change hands more often. With ordinary stories, the model stays stuck for a long time on a lazy
- * shortcut: it says who took or got something last, no matter which thing you ask about.
- */
+/** Practice stories draw from three possible things and favor handovers. Questions can repeat. */
 export function writeLesson(random: Random): Lesson {
   const tell = () => tellEvents(random, 3, ["went", "took", "gave", "gave", "gave"]);
   let { text, world } = tell();

@@ -22,6 +22,7 @@ export function rollDice(random: Random): Choice {
 
 /** The chance the model gives to each word it knows of coming right after these words. */
 export function chancesAfter(model: Transformer, words: readonly number[]): Float64Array {
+  if (!words.length) throw new Error("A prediction needs at least one word.");
   const scores = model.scoresFor(words);
   return softmax(lookUp(scores, [words.length - 1])).values;
 }

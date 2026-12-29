@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { createRandom } from "../model/random.ts";
-import { QUESTION_KINDS, setOf, writeStory, type Story, type StorySet } from "../model/stories.ts";
-import { decode, encode, END, WORDS } from "../model/words.ts";
-import { World } from "../model/world.ts";
-import { answerFromText, findMistake } from "./checker.ts";
-import { score, SHORTCUTS } from "./shortcuts.ts";
+import { createRandom } from "../../model/random.ts";
+import { QUESTION_KINDS, setOf, writeStory, type Story, type StorySet } from "../../model/stories.ts";
+import { decode, encode, END, WORDS } from "../../model/words.ts";
+import { World } from "../../model/world.ts";
+import { answerFromText, findMistake } from "../../support/checker.ts";
+import { score, SHORTCUTS } from "../../support/shortcuts.ts";
 
 function writeStories(seed: number, set: StorySet, count: number): Story[] {
   const random = createRandom(seed);
@@ -96,11 +95,4 @@ test("no shortcut gets the hardest question right much more than half the time",
     const result = score(shortcut, hardest);
     assert.ok(result < 0.6, `"${name}" scores ${result}`);
   }
-});
-
-test("the model folder stays under 1,000 lines and uses no libraries", () => {
-  const folder = new URL("../model/", import.meta.url);
-  const files = readdirSync(folder).map((name) => readFileSync(new URL(name, folder), "utf8"));
-  assert.ok(files.join("").split("\n").length < 1000);
-  for (const [, source] of files.join("").matchAll(/from "(.*?)"/g)) assert.match(source, /^(\.\/|node:)/);
 });

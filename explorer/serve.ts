@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const PROJECT = new URL("../", import.meta.url);
 /** The only files we hand out: the page, the model, the trained numbers, and the checker that knows the answers. */
-const ALLOWED = /^\/(explorer|model|trained|tests)\/[\w-]+\.(html|css|ts|json)$/;
+const ALLOWED = /^\/(explorer|model|trained)\/[\w-]+\.(html|css|ts|json)$/;
 /** The same code as you see it in an editor, with its types, for people to read. */
 const SOURCE = /^\/source(\/(explorer|model)\/[\w-]+\.ts)\.txt$/;
 const KINDS: Record<string, string> = {
@@ -20,7 +20,7 @@ const KINDS: Record<string, string> = {
 /** The contents of a file, ready for a browser, or undefined if there is no such file to hand out. */
 export function fileFor(path: string): { kind: string; content: string } | undefined {
   const source = path.match(SOURCE)?.[1];
-  if (!source && !ALLOWED.test(path)) return undefined;
+  if (!source && !ALLOWED.test(path) && path !== "/support/checker.ts") return undefined;
   try {
     const content = readFileSync(new URL(`.${source ?? path}`, PROJECT), "utf8");
     if (source) return { kind: "text/plain", content };

@@ -3,7 +3,7 @@
 import { createRandom } from "../model/random.ts";
 import { QUESTION_KINDS, writeStory } from "../model/stories.ts";
 import { encode, WORDS } from "../model/words.ts";
-import { score, SHORTCUTS } from "../tests/shortcuts.ts";
+import { score, SHORTCUTS } from "../support/shortcuts.ts";
 
 const seed = Number(process.argv[2] ?? 1);
 if (!Number.isInteger(seed)) throw new Error("The seed must be a whole number, such as 5.");

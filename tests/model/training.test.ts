@@ -1,20 +1,18 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { after, test } from "node:test";
-import { openTrained, readMilestones, TRAINED } from "../demos/trained.ts";
-import { createRandom } from "../model/random.ts";
-import { scoreModel } from "../model/scorecard.ts";
-import { openSnapshot, takeSnapshot, unload } from "../model/snapshot.ts";
-import { QUESTION_KINDS, QUESTIONS_PER_LESSON, setOf, writeLesson, writeStory } from "../model/stories.ts";
-import { Team } from "../model/team.ts";
-import { stepSizeAt, train, USUAL_PLAN, writeExercise } from "../model/training.ts";
-import { Transformer, USUAL_SHAPE, type Shape } from "../model/transformer.ts";
-import { decode, WORDS } from "../model/words.ts";
-import { answer } from "../model/writer.ts";
-import { answerFromText, findMistake } from "./checker.ts";
-import { averageSurprise, writeTexts } from "./guesser.ts";
-
-const SMALL: Shape = { size: 16, layers: 2, heads: 4, detectors: 16, fades: [1, 0] };
+import { openTrained, readMilestones, TRAINED } from "../../demos/trained.ts";
+import { createRandom } from "../../model/random.ts";
+import { scoreModel } from "../../model/scorecard.ts";
+import { unload } from "../../model/snapshot.ts";
+import { QUESTION_KINDS, QUESTIONS_PER_LESSON, setOf, writeLesson, writeStory } from "../../model/stories.ts";
+import { Team } from "../../model/team.ts";
+import { stepSizeAt, train, USUAL_PLAN, writeExercise } from "../../model/training.ts";
+import { Transformer, USUAL_SHAPE } from "../../model/transformer.ts";
+import { decode, WORDS } from "../../model/words.ts";
+import { answerFromText, findMistake } from "../../support/checker.ts";
+import { averageSurprise, writeTexts } from "../../support/guesser.ts";
+import { SMALL } from "./fixtures.ts";
 
 test("every lesson is a possible practice story with six questions and right answers", () => {
   const random = createRandom(1);
@@ -63,6 +61,24 @@ test("a team of helpers finds the same slopes as working alone", async () => {
   alone.forEach((slope, i) => assert.ok(Math.abs(slope - together.slopes[i]) < 1e-9));
 });
 
+test("a partial final batch uses and scores only the remaining stories", async () => {
+  const plan = { ...USUAL_PLAN, stories: 3, storiesPerNudge: 2 };
+  const model = new Transformer(createRandom(1), SMALL);
+  const random = createRandom(2);
+  const replay = createRandom(2);
+  const [,, last] = Array.from({ length: 3 }, () => writeExercise(replay));
+  const counts = [];
+  let lastSurprise = 0;
+  for await (const { practiced, surprise } of train(model, random, plan)) {
+    counts.push(practiced);
+    if (practiced === 2) lastSurprise = model.surpriseAt(last.words, last.importance).values[0];
+    else assert.equal(surprise, lastSurprise);
+  }
+  assert.deepEqual(counts, [2, 3]);
+  assert.equal(random(), replay());
+  assert.equal(stepSizeAt(1, plan), stepSizeAt(1, { ...plan, stories: 4 }));
+});
+
 test("training makes the model less surprised by new stories, and is repeatable", async () => {
   const plan = { ...USUAL_PLAN, stories: 1200, stepSize: 0.01, warmUp: 10 };
   const run = async () => {
@@ -79,25 +95,6 @@ test("training makes the model less surprised by new stories, and is repeatable"
   const texts = writeTexts(createRandom(2), "test", 200);
   const learned = averageSurprise(model, texts);
   assert.ok(learned < 0.5 * Math.log(WORDS.length), `${learned}`);
-});
-
-test("a model opened from a snapshot is the same model", () => {
-  const model = new Transformer(createRandom(1), SMALL);
-  const copy = openSnapshot(JSON.parse(JSON.stringify(takeSnapshot(model, 0))));
-  assert.deepEqual(copy.shape, model.shape);
-  const [before, after] = [unload(model), unload(copy)];
-  before.forEach((number, i) => assert.ok(Math.abs(number - after[i]) < 1e-7));
-});
-
-test("the scorecard counts right answers for each kind of question", () => {
-  const random = createRandom(1);
-  const model = new Transformer(random, SMALL);
-  const stories = Array.from({ length: 60 }, () => writeStory(random, "test"));
-  // If we change each right answer to whatever the model says, it must score 100%.
-  const agreeing = stories.map((story) => ({ ...story, answer: answer(model, story.text, story.question) }));
-  assert.deepEqual(Object.values(scoreModel(model, agreeing)), [1, 1, 1]);
-  const spoiled = agreeing.map((story) => (story.kind === "who has thing" ? { ...story, answer: "nobody" } : story));
-  assert.deepEqual(scoreModel(model, spoiled), { "where is person": 1, "who has thing": 0, "where is thing": 1 });
 });
 
 // This is what decides whether the whole model is good enough.

@@ -6,9 +6,9 @@ import { writeStory, type Story } from "../model/stories.ts";
 import { Transformer } from "../model/transformer.ts";
 import { decode, encode, END, WORDS } from "../model/words.ts";
 import { answer, chancesAfter, likeliest, rollDice, writeOn } from "../model/writer.ts";
-import { averageSurprise } from "../tests/guesser.ts";
-import { practiceSameTexts, shortestClue, wrongGuesses } from "../tests/memorizing.ts";
-import { attentionOfLastWord } from "../tests/placefinder.ts";
+import { averageSurprise } from "../support/guesser.ts";
+import { practiceSameTexts, shortestClue, wrongGuesses } from "../support/memorizing.ts";
+import { attentionOfLastWord } from "../support/placefinder.ts";
 
 const seed = Number(process.argv[2] ?? 1);
 if (!Number.isInteger(seed)) throw new Error("The seed must be a whole number, such as 5.");

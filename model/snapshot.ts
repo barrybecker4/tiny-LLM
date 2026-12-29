@@ -11,9 +11,13 @@ export interface Snapshot {
   numbers: string;
 }
 
+function weightCount(model: Transformer): number {
+  return model.grids.reduce((total, grid) => total + grid.values.length, 0);
+}
+
 /** Copies every adjustable number of a model into one long list, or every slope. */
 export function unload(model: Transformer, kind: "values" | "slopes" = "values"): Float64Array {
-  const all = new Float64Array(model.grids.reduce((total, grid) => total + grid.values.length, 0));
+  const all = new Float64Array(weightCount(model));
   let start = 0;
   for (const grid of model.grids) {
     all.set(grid[kind], start);
@@ -24,11 +28,15 @@ export function unload(model: Transformer, kind: "values" | "slopes" = "values")
 
 /** Puts a long list of numbers back where unload found them. */
 export function load(model: Transformer, all: Float64Array, kind: "values" | "slopes" = "values"): void {
+  if (all.length !== weightCount(model)) throw new Error("Wrong number of weights for this model.");
   let start = 0;
-  for (const grid of model.grids) grid[kind].set(all.subarray(start, (start += grid.values.length)));
+  for (const grid of model.grids) {
+    grid[kind].set(all.subarray(start, start + grid.values.length));
+    start += grid.values.length;
+  }
 }
 
-/** Packs a model. Each number is kept to about 7 digits, which halves the size and changes no answers. */
+/** Packs a model. Keeping about 7 significant digits per number halves the size. */
 export function takeSnapshot(model: Transformer, practiced: number): Snapshot {
   const bytes = new Uint8Array(new Float32Array(unload(model)).buffer);
   let letters = "";

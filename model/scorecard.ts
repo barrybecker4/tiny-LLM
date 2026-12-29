@@ -7,13 +7,14 @@ import { answer } from "./writer.ts";
 /** For each kind of question, the share of right answers, from 0 to 1. */
 export type Scorecard = Record<QuestionKind, number>;
 
-/** Scores a model on some stories. To test understanding, use stories it has never practiced on. */
+/** Use unseen stories, with at least one question of each kind. */
 export function scoreModel(model: Transformer, stories: Story[]): Scorecard {
-  const right = stories.filter((story) => answer(model, story.text, story.question) === story.answer);
-  const share = (kind: QuestionKind) => count(right, kind) / count(stories, kind);
-  return Object.fromEntries(QUESTION_KINDS.map((kind) => [kind, share(kind)])) as Scorecard;
-}
-
-function count(stories: Story[], kind: QuestionKind): number {
-  return stories.filter((story) => story.kind === kind).length;
+  const scores = {} as Scorecard;
+  for (const kind of QUESTION_KINDS) {
+    const group = stories.filter((story) => story.kind === kind);
+    if (!group.length) throw new Error(`No stories for "${kind}".`);
+    const right = group.filter((story) => answer(model, story.text, story.question) === story.answer);
+    scores[kind] = right.length / group.length;
+  }
+  return scores;
 }

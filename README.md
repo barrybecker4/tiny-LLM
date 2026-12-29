@@ -27,7 +27,7 @@ npm run train more    # keep training the saved model, with 100,000 more stories
 npm run train 5000    # a quick try-out, saved separately. This is too little practice to answer well
 npm run experiments   # run the experiments on many stories again, which takes about 10 minutes on 4 cores
 npm run build         # turn the lesson and the other pages into a website, in site/
-npm test              # check that every answer and every slope is right, and that the trained model scores at least 95%
+npm test              # check the model, the explorer, and the 1,000-line limit
 ```
 
 If you open the code in an editor, run `npm install` once. The programs run without it, but the editor needs it to
@@ -74,20 +74,22 @@ A model can do well by **memorizing** its practice stories, or by **generalizing
 story. To tell which, we test it only on stories it never practiced on. In `npm run transformer`, the model learns ten
 stories by heart and gets every question about them right, but almost none about new ones.
 
-So now it reads 300,000 different stories, each only once. Four choices make that work:
+So now it reads 300,000 randomly generated practice stories. A story can repeat by chance, but no practice story
+can appear in the test set. Four choices help the model learn:
 
 - **Six questions follow each practice story.** Most words in a story can't be predicted, because nobody knows who
   will move next. Answers can, so that is where there is most to learn. For the same reason, a wrong answer counts 20
   times as much as any other wrong word.
-- **Practice stories have extra exercise in the hard part.** There are always three things to keep apart, and they change
-  hands more often. Without this, the model gets stuck on a lazy shortcut: it names whoever took or got something last,
+- **Practice stories have extra exercise in the hard part.** The writer chooses three possible things for each story.
+  Not all of them have to appear. It also favors giving things away, so they change hands more often.
+  Without this, the model gets stuck on a lazy shortcut: it names whoever took or got something last,
   even if you asked about something else. That is right about 80% of the time, so it is hard to unlearn. The test stories
   don't get this change.
 - **The steps get smaller** toward the end, so that the model settles down.
 - **Eight helpers share the work,** so that training uses several processor cores at once. This only saves time.
 
 Here is the share of right answers on test stories. "Best lazy shortcut" is the best score of the simple tricks in
-`tests/shortcuts.ts`, which don't follow the story:
+`support/shortcuts.ts`, which don't follow the story:
 
 | | Where is Ann? | Who has the ball? | Where is the ball? |
 |---|---|---|---|
@@ -198,7 +200,7 @@ prediction instead, which an experiment then tests. At the end, they explain in 
 ball, and check their explanation against ours. One step compares it with a large chatbot. What they write stays in their browser, but
 they can copy it and give it to their teacher.
 
-To change what the lesson says, edit `explorer/lesson.html`. If you change a claim about the model, `tests/lesson.test.ts` should check it.
+To change what the lesson says, edit `explorer/lesson.html`. If you change a claim about the model, `tests/explorer/lesson.test.ts` should check it.
 
 Every picture, in the lesson and on the other pages, has a "See the code" link to the lines behind it.
 
@@ -216,7 +218,7 @@ That is also how you publish a new version. It never happens by itself, and only
 Training is slow, but it only has to happen once. The trained model is saved in `trained/`, and every program that needs
 it opens it from there. The folder belongs in the repository, so that others can use the model without training it.
 
-You can also keep training the saved model with `npm run train more`. It reads new stories, takes smaller steps, and adds
+You can also keep training the saved model with `npm run train more`. It reads more stories, takes smaller steps, and adds
 the result to `trained/`. From then on, the other programs use that one. The older snapshots stay. Run
 `npm run experiments` afterward, because what we found out about the old model may not hold for the new one.
 
@@ -258,7 +260,14 @@ The `explorer/` folder has the web pages. Each page has a program of its own: `l
 
 `welcome.ts` points newcomers to the lesson. The other files draw parts of the pages. `serve.ts` hands everything to your browser, and `build.ts` makes the website.
 
-The `tests/` folder has a separate checker that works out each answer again from the text alone, and the lazy
-shortcuts that a real understanding has to beat. It also checks every slope by really making the nudge, and has the
-simple next-word guesser, an attention head set by hand, and the memorizing exam. The `demos/` folder has programs that
-show each part working.
+The `tests/` folder mirrors what it checks:
+
+- `tests/model/` checks the stories, the math, training and predictions. The saved model must get at least 95% right
+  on each kind of question.
+- `tests/explorer/` checks the pages, lesson, experiments and website build.
+- `tests/project/` checks that all of `model/` together stays under 1,000 lines, including comments and blank lines,
+  and uses no external libraries.
+
+The `demos/` folder has programs that show each part working. The `support/` folder holds code shared with the tests:
+an independent story checker, the lazy shortcuts, the slope checker, the simple next-word guesser, an attention head
+set by hand, and the memorizing exam. The explorer also uses the story checker.

@@ -4,8 +4,8 @@ import { Grid } from "../model/grid.ts";
 import { multiply, surprise } from "../model/operations.ts";
 import { createRandom, type Random } from "../model/random.ts";
 import { WORDS } from "../model/words.ts";
-import { averageSurprise, Guesser, lowestPossibleSurprise, writeTexts } from "../tests/guesser.ts";
-import { biggestDisagreement, CHECKS } from "../tests/slopes.ts";
+import { averageSurprise, Guesser, lowestPossibleSurprise, writeTexts } from "../support/guesser.ts";
+import { biggestDisagreement, CHECKS } from "../support/slopes.ts";
 
 const seed = Number(process.argv[2] ?? 1);
 if (!Number.isInteger(seed)) throw new Error("The seed must be a whole number, such as 5.");
