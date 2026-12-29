@@ -423,6 +423,13 @@ dd { margin: 0; }
 #chatbots .counts tr:last-child > * { font-weight: 400; }
 #chatbots .counts td { padding-left: 14px; }
 #chatbots .counts thead th { font-weight: 700; text-align: right; }
+#match { grid-column: 1 / -1; }
+#match ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px 56px; margin-top: 14px; padding: 0; list-style: none; }
+#match li { margin: 0; }
+#match .choices { margin-top: 8px; }
+#match [role="status"] { min-height: 1.5em; margin-top: 6px; }
+#match .right { color: var(--right); }
+#match .wrong { color: var(--wrong); }
 .step textarea { font-size: 17px; }
 #explanation { min-height: 150px; }
 .step label { margin-top: 18px; }

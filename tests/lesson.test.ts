@@ -69,6 +69,12 @@ test("the lesson takes about 30 minutes, and every question in it has one right 
   }
 });
 
+test("every feature that students match to a model fits one of the choices, and has a reason", () => {
+  const features = [...read("explorer/lesson.html").matchAll(/<li data-fits="(\w+)"><strong>.+?<\/strong>\s*<p>.+?<\/p><\/li>/gs)].map(([, fits]) => fits);
+  assert.deepEqual([...new Set(features)].sort(), ["both", "large", "tiny"]);
+  assert.equal(features.length, read("explorer/lesson.html").split("data-fits=\"").length - 1);
+});
+
 test("a student's notes can be copied as text, even if they skipped things", () => {
   const steps = new Map([["one", "First step"], ["two", "Second step"]]);
   const notes = freshNotes("one");

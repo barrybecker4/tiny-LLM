@@ -107,9 +107,9 @@
 
   <section class="step" id="next-word" data-name="Guess the next word" data-minutes="3" data-stage="chances">
     <div class="tell">
-      <h2>It only does one thing: guess the next word</h2>
-      <p>Those rows of numbers exist for one job. After every position, the model turns the current row into a chance for each of its 38 words:
-        how likely is it to come next? It can’t do anything else.</p>
+      <h2>Its basic task: guess the next word</h2>
+      <p>What are those rows of numbers for? After every position, the model turns the current row into a chance for each of its 38 words:
+        how likely is it to come next? Its basic task is to estimate what comes next.</p>
       <p>Click a word to see what the model expects next, using the whole story from the beginning up to that word.</p>
       <div class="quiz">
         <p>After which of these words can it be almost certain?</p>
@@ -375,33 +375,37 @@
     <div class="tell">
       <h2>Is this how large chatbots work?</h2>
       <p>You’ve followed one continuous path: story words → rows of numbers → layers that combine them → next-word chances. Large chatbots
-        use the same kind of path. We compare ours with Llama 3.1, because its makers have <a href="https://arxiv.org/abs/2407.21783">published how they built it</a>. Many
-        other companies keep such details secret.</p>
+        use the same kind of path. We compare ours with <strong>Llama 3.1</strong>, a family of large language models made by Meta. The table shows its
+        largest version. We chose it because Meta has <a href="https://arxiv.org/abs/2407.21783">published how it was built</a>. Many other companies
+        keep such details secret.</p>
     </div>
     <div class="both">
       <div>
         <h3>What is the same</h3>
         <ul>
-          <li>It turns words into rows of numbers, and only ever predicts what comes next.</li>
-          <li>A model built from stacked layers like these is called a <strong>transformer</strong>: layers of attention heads, each followed by
-            <strong>detectors</strong>.</li>
-          <li>It learned by practicing, one nudge at a time. Nobody wrote down its rules.</li>
-          <li>So nobody knows exactly how it finds its answers. Researchers have to look inside and experiment, as you did.</li>
+          <li>Both turn text into rows of numbers, and use them to estimate what comes next.</li>
+          <li>Both are built from stacked layers. Each layer has attention heads, followed by <strong>detectors</strong>. Such a model is called a
+            <strong>transformer</strong>.</li>
+          <li>Both learned by practicing, one small adjustment at a time. Nobody wrote down their rules.</li>
+          <li>Both find answers in ways that nobody fully knows. Researchers have to look inside and experiment, as you did.</li>
         </ul>
       </div>
       <div>
         <h3>What is different</h3>
+        <p>Large models sometimes split a word into pieces, such as “play” and “ing”. These pieces are called <strong>tokens</strong>. A whole word or a
+          period can be a token, too. Our tiny model never splits a word.</p>
         <table class="counts">
-          <thead><tr><td></td><th scope="col">Ours</th><th scope="col">Llama 3.1</th></tr></thead>
+          <thead><tr><td></td><th scope="col">Ours</th><th scope="col">Llama 3.1, largest version</th></tr></thead>
           <tbody>
             <tr><th scope="row">Adjustable numbers</th><td>109,888</td><td>405 billion</td></tr>
             <tr><th scope="row">Layers</th><td>4</td><td>126</td></tr>
             <tr><th scope="row">Heads in each layer</th><td>8</td><td>128</td></tr>
-            <tr><th scope="row">Words and pieces of words it knows</th><td>38</td><td>128,000</td></tr>
-            <tr><th scope="row">What it practiced on</th><td>300,000 made-up stories</td><td>over 15 trillion words and pieces</td></tr>
+            <tr><th scope="row">Different tokens it knows</th><td>38</td><td>128,000</td></tr>
+            <tr><th scope="row">What it practiced on</th><td>300,000 made-up stories</td><td>over 15 trillion tokens</td></tr>
           </tbody>
         </table>
-        <p>If you counted one number every second, you would finish ours in about 30 hours. The other one would take you almost 13,000 years.</p>
+        <p>If you counted one number every second, you would finish the adjustable numbers of our model in about 30 hours. Those of Llama 3.1
+          would take you almost 13,000 years.</p>
       </div>
       <div>
         <h3>What only the large one has</h3>
@@ -416,8 +420,25 @@
         <ul>
           <li><strong>That chatbots think like this.</strong> You saw how one tiny model finds a ball. A large one may do it in another way.</li>
           <li><strong>That a confident answer is right.</strong> Both produce text from estimates of what comes next. A likely
-            continuation isn’t necessarily a true fact. For our tiny world, a
-            separate program knows every right answer. For the real world, there is no such program.</li>
+            continuation isn’t necessarily a true fact. Because our stories follow a few simple rules, a separate program can check whether the tiny
+            model answered correctly. For the real world, there is no such program.</li>
+        </ul>
+      </div>
+      <!-- "data-fits" says which model a feature belongs to. lesson.ts adds the buttons. -->
+      <div id="match">
+        <h3>Which model is it?</h3>
+        <p>Match each feature to the tiny model, the large chatbot, or both.</p>
+        <ul>
+          <li data-fits="both"><strong>It estimates what comes next.</strong>
+            <p>That is the basic task of both.</p></li>
+          <li data-fits="tiny"><strong>A separate program can check all of its answers.</strong>
+            <p>That works because our stories follow a few simple rules. The real world doesn’t.</p></li>
+          <li data-fits="large"><strong>After its first training, people showed it what good answers look like.</strong>
+            <p>That is how it learned to follow instructions. Ours only practiced on stories.</p></li>
+          <li data-fits="both"><strong>Nobody wrote down its rules.</strong>
+            <p>Both learned from examples, by adjusting their numbers.</p></li>
+          <li data-fits="large"><strong>It sometimes splits a word into pieces.</strong>
+            <p>Our tiny model knows only 38 tokens, and none of them is a piece of a word.</p></li>
         </ul>
       </div>
     </div>
@@ -447,7 +468,7 @@
           <li>In layer 3, attention from “?” matches “garden”, whose row already carries the ball note, so the next-word chances switch to “garden”.</li>
           <li>Nobody programmed this path. It came from practicing on 300,000 stories.</li>
         </ol>
-        <p>If you had 2, 3 and 4 in any words, you can explain how a language model finds an answer. Not many people can.</p>
+        <p>If you mentioned 2, 3, and 4, you can explain the main way <strong>this</strong> tiny model finds the ball.</p>
         <p>This is the main route, not the whole story. Many other parts help a little, and we don’t know what all of them do.</p>
       </div>
       <h3>Go on exploring</h3>
@@ -462,7 +483,7 @@
         <dl>
           <div><dt>Layer</dt><dd>One of the four successive rounds that update every position’s row of numbers.</dd></div>
           <div><dt>Attention</dt><dd>Comparing one position’s numbers with earlier ones, turning match scores into percentages, and blending what those positions offer.</dd></div>
-          <div><dt>Token</dt><dd>One piece the model reads at a time: a word, a period, or a question mark.</dd></div>
+          <div><dt>Token</dt><dd>One piece the model reads at a time. In our tiny model, that is a word, a period, or a question mark. Large models also use pieces of words.</dd></div>
           <div><dt>Weights</dt><dd>Learned numbers that stay fixed after training. They are the same for every story.</dd></div>
           <div><dt>Detector</dt><dd>One of 64 pattern checkers after attention in a layer. It fires only if its total is above 0.</dd></div>
         </dl>

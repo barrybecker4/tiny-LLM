@@ -582,6 +582,26 @@ for (const option of document.querySelectorAll<HTMLElement>("[data-after]")) {
 find("show-answer").addEventListener("click", () => find("answer-explained").scrollIntoView({ behavior: "smooth", block: "nearest" }));
 find("compare-anns").addEventListener("click", () => compareWords(ANN_PAIR));
 
+// Large chatbots: match each feature to a model.
+for (const feature of document.querySelectorAll<HTMLElement>("#match [data-fits]")) {
+  const reason = feature.querySelector("p")!;
+  const verdict = make("p");
+  verdict.role = "status"; // Reads the response aloud for people who use a screen reader.
+  const models = [["tiny", "Tiny model"], ["large", "Large chatbot"], ["both", "Both"]].map(([model, name]) => {
+    const option = button(name, () => {
+      const right = model === feature.dataset.fits;
+      for (const each of models) each.setAttribute("aria-pressed", String(each === option));
+      verdict.replaceChildren(make("strong", right ? "right" : "wrong", right ? "✓ That’s right. " : "✗ Not quite. "), right ? reason.textContent! : "Try another answer.");
+    });
+    option.setAttribute("aria-pressed", "false");
+    return option;
+  });
+  const choices = make("div", "choices", ...models);
+  choices.role = "group";
+  choices.ariaLabel = feature.querySelector("strong")!.textContent;
+  reason.replaceWith(choices, verdict);
+}
+
 for (const name of ["explanation", "confusing"] as const) {
   const field = find<HTMLTextAreaElement>(name);
   field.value = notes[name];
