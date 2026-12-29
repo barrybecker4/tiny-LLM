@@ -49,6 +49,9 @@ a { color: inherit; }
 nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-bottom: 22px; }
 nav a { padding: 4px 0; font-weight: 600; text-decoration: none; border-bottom: 3px solid transparent; }
 nav a:hover, nav a[aria-current] { border-color: var(--ink); }
+nav .source { margin-left: auto; }
+nav .source::after { content: " ↗"; }
+@media (max-width: 1200px) { nav .source { margin-left: 0; } }
 label { display: block; font-weight: 600; margin-bottom: 6px; }
 textarea {
   display: block; width: 100%; padding: 12px 14px; resize: vertical; field-sizing: content; min-height: 76px;
