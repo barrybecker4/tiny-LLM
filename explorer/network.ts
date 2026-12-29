@@ -2,7 +2,7 @@
 
 import type { Grid } from "../model/grid.ts";
 import { WORDS } from "../model/words.ts";
-import { blockOf, flowInto, passedAlong, rowOf, watch, type Activity, type Unit } from "./activity.ts";
+import { blockOf, linesInto, passedAlong, rowOf, watch, type Activity, type Unit } from "./activity.ts";
 import { buildAsker, type Asked } from "./asker.ts";
 import { Diagram, FULL } from "./diagram.ts";
 import { NOTABLE } from "./findings.ts";
@@ -121,8 +121,9 @@ function drawOverview(): void {
   const [early, late] = [guessAt(1), guessAt(layers)];
   const steps = make("ol", "path",
     make("li", "", `“${wordAt(at)}” and its position become a row of 64 numbers.`),
-    make("li", "", `In each of the ${layers} layers, 8 attention heads add information from this and earlier words. Then 64 detectors update the row on its own.`),
-    make("li", "", "At the top, the row gives every possible next token a score. The scores become chances."));
+    make("li", "", `In each of the ${layers} layers, 8 attention heads compare this word with itself and the earlier words, and add information from the best matches. `
+      + "Then 64 detectors update the row on its own. Every layer has its own fixed weights."),
+    make("li", "", "At the top, a last set of fixed weights gives every possible next token a score. The scores become chances."));
   show(`The path of “${wordAt(at)}” in short`, steps,
     make("p", "", early === late ? `Here, the best guess is “${late}” after layer 1, and still is at the end.`
       : `Here, the best guess is “${early}” after layer 1, and “${late}” at the end.`),
@@ -200,23 +201,49 @@ function drawDetector(unit: Unit): void {
   const note = strongest > 0 ? "Green = the words where this detector fires. The numbers say how strongly."
     : "This detector stays silent for the whole story.";
   highlight("detector", `Where layer ${layer + 1}, detector ${index + 1} is active`, note, firing.map((strength) => strength / (strongest || 1)), (i) => (firing[i] > 0 ? firing[i].toFixed(1) : ""));
-  const sum = flowInto(activity, at, unit).reduce((total, amount) => total + amount);
-  const start = eagerness.values[index];
-  const total = sum + start; // We round this one and the bias, so that the three numbers on the page add up.
   const fires = firing[at] > 0;
   show(`Layer ${layer + 1}, detector ${index + 1}`,
     make("p", "", make("strong", "", fires ? `At “${wordAt(at)}”, this detector fires with a strength of ${firing[at].toFixed(2)}.` : `At “${wordAt(at)}”, this detector is silent.`),
       strongest > 0 || fires ? "" : " It is silent for the whole story. Usually, only about a third of the detectors fire at a word."),
     make("p", "", "It multiplies each of the 64 inputs by its learned weight and adds the results, plus one extra learned number. If the total is above 0, the "
       + "detector passes that total on. Otherwise it contributes 0."),
-    make("p", "", `Here, the inputs times their weights add up to ${signed(Number(total.toFixed(2)) - Number(start.toFixed(2)))}. An extra learned number, called a bias, ${start < 0 ? "lowers" : "raises"} this total by `
-      + `${Math.abs(start).toFixed(2)}, to ${signed(total)}. ${fires ? "That is above 0, so it fires." : "That is not above 0, so it adds nothing."}`),
-    toyExample("The inputs are [2, −1, 0.5] and the weights [1, 0.5, −2]. That makes 2×1 + (−1)×0.5 + 0.5×(−2) = 0.5.",
+    ...drawSum(unit, eagerness.values[index], fires),
+    toyExample("The inputs are [2, −1, 0.5] and the weights [1, 0.5, −2]. That makes 2×1 + (−1)×0.5 + 0.5×(−2) = 0.5. Each of these three products would be one line.",
       "A bias of 0.3 raises it to 0.8. That is above 0, so the detector passes on 0.8."),
     moreDetails("weights", `Show all ${detect.rows + 1 + respond.columns} weights`,
       make("p", "", "Each bar belongs to one of the 64 numbers in a row, in the same order as in the network. The last weight is the bias."),
       weightBars("What it listens to", columnOf(detect, index)),
       weightBars("What it adds to the row when it fires", rowOf(respond, index))));
+}
+
+/** Shows how the lines into a detector add up: each is a number from the story, times a fixed weight. */
+function drawSum(unit: Unit, bias: number, fires: boolean): Node[] {
+  const lines = linesInto(activity, at, unit);
+  const strongest = lines.slice(0, 3);
+  const total = lines.reduce((sum, { amount }) => sum + amount, bias);
+  // We round every line, and let the others make up the difference, so that the numbers on the page add up.
+  const rounded = (value: number) => Number(value.toFixed(2));
+  const others = strongest.reduce((rest, { amount }) => rest - rounded(amount), rounded(total) - rounded(bias));
+  const row = (name: string, ...cells: string[]) => {
+    const heading = make("th", "", name);
+    heading.scope = "row";
+    return make("tr", "", heading, ...cells.map((cell) => make("td", "", cell)));
+  };
+  const head = make("thead", "", make("tr", "", make("td"), ...["Your story", "× Fixed weight", "= Line"].map((name) => {
+    const heading = make("th", "", name);
+    heading.scope = "col";
+    return heading;
+  })));
+  return [
+    make("p", "", make("strong", "", "The strongest lines from below"), ", with rounded numbers:"),
+    make("table", "counts adding", head, make("tbody", "",
+      ...strongest.map(({ index, value, weight, amount }) => row(`Number ${index + 1}`, signed(value), signed(weight), signed(amount))),
+      row(`The other ${lines.length - strongest.length} lines`, "", "", signed(others)),
+      row("Bias, the extra number", "", "fixed", signed(bias)),
+      row("Total", "", "", signed(total)))),
+    make("p", "", `The total is ${fires ? "above 0, so it fires" : "not above 0, so it adds nothing"}. Click another word: the weights stay the same, but the numbers and the lines change.`),
+    make("p", "hint", "Before this step, the model rescales the row to a typical size. So these numbers differ from the ones you see when you point at the row."),
+  ];
 }
 
 function drawNextWord({ index }: Unit): void {

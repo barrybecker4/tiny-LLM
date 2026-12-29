@@ -77,6 +77,15 @@ export function flowInto({ model, layers, scoresRead }: Activity, at: number, { 
   return rowOf(layers[layer].headsRead, at).map((value, i) => Math.abs(value) * Math.hypot(...rowOf(toQuery, i)));
 }
 
+/** The lines that go into a detector, strongest first. Each is a number that belongs to the story, times a weight that never changes. */
+export function linesInto(activity: Activity, at: number, unit: Unit): { index: number; value: number; weight: number; amount: number }[] {
+  const { detect } = activity.model.layers[unit.layer];
+  const values = rowOf(activity.layers[unit.layer].detectorsRead, at);
+  return [...flowInto(activity, at, unit)]
+    .map((amount, index) => ({ index, value: values[index], weight: rowOf(detect, index)[unit.index], amount }))
+    .sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
+}
+
 /** How much a unit adds to each number in the row above it. The next words are the end, so nothing comes after them. */
 export function flowOutOf({ model, layers }: Activity, at: number, { kind, layer, index }: Unit): Float64Array {
   if (kind === "word") return new Float64Array(0);

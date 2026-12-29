@@ -266,6 +266,8 @@ main { display: grid; grid-template: "story guesses" auto "heads guesses" 1fr "n
 .key [class]::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; background: var(--color); }
 .key .next { --color: var(--answer); }
 .key .curve::before { height: 4px; margin-bottom: 3px; border-radius: 2px; background: var(--marker); }
+.key .wire::before { height: 4px; margin-bottom: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--plus) 50%, var(--minus) 50%); }
+.key .wire.gray::before { background: var(--quiet); }
 .key .unused { color: var(--quiet); }
 .key .unused::before { background: var(--quiet); opacity: .55; }
 .key > [class] { padding-left: 17px; text-indent: -17px; }
@@ -320,6 +322,8 @@ main { display: grid; grid-template: "story guesses" auto "heads guesses" 1fr "n
 .weights .zero { stroke: var(--quiet); stroke-width: .7; }
 .weights .cell { stroke: none; }
 .counts { width: 100%; margin-top: 12px; border-collapse: collapse; }
+.adding thead th { text-align: right; font-weight: 700; }
+.adding :is(td, thead th) { padding-left: 14px; }
 .counts th { text-align: left; font-weight: 400; }
 .counts td { text-align: right; font-variant-numeric: tabular-nums; }
 .counts :is(th, td) { padding: 5px 0; border-bottom: 1px solid var(--line); }

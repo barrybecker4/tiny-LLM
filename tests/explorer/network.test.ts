@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { flowInto, flowOutOf, passedAlong, rowOf, watch, type Unit } from "../../explorer/activity.ts";
+import { flowInto, flowOutOf, linesInto, passedAlong, rowOf, watch, type Unit } from "../../explorer/activity.ts";
 import { createRandom } from "../../model/random.ts";
 import { record } from "../../model/recorder.ts";
 import { Transformer } from "../../model/transformer.ts";
@@ -52,6 +52,22 @@ test("what a head adds to a word is what all the words together pass along to it
       assert.ok(rowOf(passed, at + 1).every((number) => number === 0)); // Later words can't pass anything along.
     }
   }
+});
+
+test("a line into a detector is a number from the story times a weight that is the same for every story", () => {
+  const other = watch(model, encode("Kim went to the park. Where is Kim?"));
+  const unit: Unit = { kind: "detector", layer: 1, index: 5 };
+  const [here, there] = [linesInto(activity, 9, unit), linesInto(other, 4, unit)];
+  for (const lines of [here, there]) {
+    assert.equal(lines.length, size);
+    lines.forEach(({ value, weight, amount }, i) => {
+      assert.equal(amount, value * weight);
+      assert.ok(i === 0 || Math.abs(amount) <= Math.abs(lines[i - 1].amount));
+    });
+  }
+  const weightsOf = (lines: typeof here) => lines.toSorted((a, b) => a.index - b.index).map(({ weight }) => weight);
+  assert.deepEqual(weightsOf(here), weightsOf(there));
+  assert.notDeepEqual(here.map(({ amount }) => amount), there.map(({ amount }) => amount));
 });
 
 test("what flows into a detector decides if it fires, and what flows into a next word is its score", () => {
