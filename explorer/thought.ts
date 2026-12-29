@@ -40,18 +40,20 @@ export function shares(thought: Thought): Float64Array {
 
 /** The likeliest next words after the word we look from, if the model stopped after a layer. Best first. */
 export function bestGuesses({ recording, from }: Thought, layer: number, count = 3): Guess[] {
-  return [...rowOf(recording.guesses[layer], from, WORDS.length)]
-    .map((chance, i) => ({ word: WORDS[i], chance }))
-    .sort((a, b) => b.chance - a.chance)
-    .slice(0, count);
+  return best(rowOf(recording.guesses[layer], from, WORDS.length), count);
+}
+
+/** The likeliest words, given a chance for every word. Best first. */
+export function best(chances: Float64Array, count = 3): Guess[] {
+  return [...chances].map((chance, i) => ({ word: WORDS[i], chance })).sort((a, b) => b.chance - a.chance).slice(0, count);
 }
 
 /** The first layer from which the best guess never changes again. */
 export function settlesAt(thought: Thought): number {
   const last = thought.recording.attention.length;
-  const best = (layer: number) => bestGuesses(thought, layer, 1)[0].word;
+  const leader = (layer: number) => bestGuesses(thought, layer, 1)[0].word;
   let layer = last;
-  while (layer > 0 && best(layer - 1) === best(last)) layer--;
+  while (layer > 0 && leader(layer - 1) === leader(last)) layer--;
   return layer;
 }
 

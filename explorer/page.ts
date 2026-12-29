@@ -30,3 +30,8 @@ export function percent(share: number): string {
   // Nothing the model says is ever completely certain.
   return rounded === 100 && share < 1 ? ">99%" : `${rounded}%`;
 }
+
+/** One thing we found, for the bottom of an experiment's page. */
+export function finding(title: string, text: string, ...more: Node[]): HTMLElement {
+  return make("div", "", make("h3", "", title), make("p", "", text), ...more);
+}

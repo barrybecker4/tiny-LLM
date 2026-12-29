@@ -35,6 +35,16 @@ export function buildStory(numbers: readonly number[], choose: (position: number
   story.replaceChildren(beams, ...lines);
 }
 
+/** Draws a tiny copy of a story, with a block for every word. The more a word counts, the stronger its color. */
+export function miniStory(numbers: readonly number[], amounts: Float64Array, classOf: (position: number) => string): HTMLElement {
+  return make("span", "mini", ...sentencesOf(numbers).map((sentence) => make("div", "", ...sentence.map((i) => {
+    const word = make("i", classOf(i));
+    word.style.setProperty("--length", String(WORDS[numbers[i]].length));
+    word.style.setProperty("--ink-amount", String(inkFor(amounts[i])));
+    return word;
+  }))));
+}
+
 /** Shows one moment: the attention in one layer, and the guess that follows it. */
 export function drawStory(thought: Thought): void {
   shown = thought;

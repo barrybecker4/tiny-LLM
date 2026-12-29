@@ -1,0 +1,174 @@
+// Change the story: changes one name, and follows the news from word to word until it reaches the answer.
+
+import { decode, encode, WORDS } from "../model/words.ts";
+import { chancesAfter } from "../model/writer.ts";
+import { buildAsker, type Asked } from "./asker.ts";
+import { ROLES, type Findings, type Role } from "./findings.ts";
+import { guessCard } from "./guesses.ts";
+import { carriersAt, isPerson, replacements, swapWord, type Swap } from "./news.ts";
+import { button, find, finding, make, percent } from "./page.ts";
+import { buildStory, miniStory, sentencesOf } from "./story.ts";
+import { shareTable } from "./table.ts";
+import { best, inkFor, mostSeen } from "./thought.ts";
+import { fetchFindings, fetchModel, orExplain } from "./trained.ts";
+
+const SECONDS_PER_STAGE = 2;
+
+const play = find("play");
+const model = await orExplain(fetchModel());
+const STAGES = ["Before layer 1", ...model.layers.map((_, i) => `After layer ${i + 1}`)];
+let words: number[] = [];
+let swap: Swap | undefined;
+/** For each stage we have tested so far, how much of the news each word carries. */
+let carried: Float64Array[] = [];
+let stage = 0;
+let timer: ReturnType<typeof setInterval> | undefined;
+
+function read(asked?: Asked): void {
+  stop();
+  find("lab").hidden = !asked;
+  swap = undefined;
+  if (!asked) return;
+  words = asked.words;
+  // Start with a change that matters: the last one that changes the answer. Someone who is already in the story is best.
+  const answer = "answer" in asked.truth ? asked.truth.answer : "";
+  const story = words.slice(0, words.lastIndexOf(encode(".")[0])); // Changing the question itself is less interesting.
+  const changes = [...story.keys()].reverse().flatMap((at) => replacements(words, at).map((option) => ({ at, ...option })))
+    .filter((option) => option.answer !== answer);
+  const first = changes.find(({ word }) => words.includes(word)) ?? changes[0];
+  if (first) return change(first.at, first.word);
+  change(words.findIndex(isPerson));
+}
+
+/** Changes the name at a position, or only picks the position if there is no new name yet. */
+function change(at: number, name = words[at]): void {
+  stop();
+  carried = [];
+  stage = 0;
+  const changed = swapWord(model, words, at, name);
+  swap = changed;
+  buildStory(changed.words.after, (position) => change(position));
+  document.querySelectorAll<HTMLButtonElement>("#story .word").forEach((word, i) => {
+    word.disabled = !isPerson(words[i]);
+    word.setAttribute("aria-pressed", String(i === at));
+  });
+  drawPeople(at, name);
+  drawAnswers(changed);
+  const isNews = changed.answers.before !== changed.answers.after;
+  find("journey").hidden = !isNews;
+  find("next").hidden = false;
+  find("next").textContent = decode([changed.answers.after]);
+  if (isNews) findCarriers(changed);
+  else {
+    find("narration").textContent = name === words[at] ? ""
+      : `The answer is still “${decode([changed.answers.after])}”, so there is no news to follow. Try another change.`;
+  }
+}
+
+/** Offers everyone who could be in this place without breaking the rules of the world. */
+function drawPeople(at: number, chosen: number): void {
+  const options = replacements(words, at).map(({ word }) => word);
+  find("people").replaceChildren(make("span", "", `${WORDS[words[at]]} becomes`), ...options.map((word) => {
+    const person = button(WORDS[word], () => change(at, word));
+    person.setAttribute("aria-pressed", String(word === chosen));
+    return person;
+  }));
+  if (options.length > 0 && chosen === words[at]) find("people").prepend("Pick someone else. ");
+  if (options.length === 0) find("people").textContent = `The story would make no sense with anyone else than ${WORDS[words[at]]} here.`;
+}
+
+function drawAnswers({ words: { before, after }, at }: Swap): void {
+  const cards = [guessCard(`Original: ${WORDS[before[at]]}`, best(chancesAfter(model, before)))];
+  if (before[at] !== after[at]) cards.push(guessCard(`Changed: ${WORDS[after[at]]}`, best(chancesAfter(model, after))));
+  find("answers").replaceChildren(...cards);
+}
+
+/** Tests the stages one after another. That takes a moment, because every word needs a test of its own. */
+async function findCarriers(tested: Swap): Promise<void> {
+  for (const i of STAGES.keys()) {
+    drawJourney(tested);
+    await new Promise((resolve) => setTimeout(resolve, 20)); // Gives the browser a moment to draw.
+    if (swap !== tested) return; // Someone changed something else.
+    carried.push(carriersAt(tested, i));
+    if (i === stage) show(i);
+  }
+  drawJourney(tested);
+}
+
+/** Draws one small copy of the story for every stage. */
+function drawJourney({ words: { after }, at }: Swap): void {
+  find("journey-stages").replaceChildren(...STAGES.map((name, i) => {
+    const amounts = carried[i];
+    const card = button("", () => { stop(); show(i); });
+    card.disabled = !amounts;
+    card.append(make("strong", "", name), miniStory(after, amounts ?? new Float64Array(after.length), (word) => (word === at ? "from" : "")),
+      make("small", "", amounts ? describe(after, amounts) : "Testing every word…"));
+    card.setAttribute("aria-pressed", String(i === stage));
+    return card;
+  }));
+}
+
+/** Shows one stage on the big story. */
+function show(i: number): void {
+  if (!swap || !carried[i]) return;
+  stage = i;
+  document.querySelectorAll<HTMLElement>("#story .word").forEach((word, position) => {
+    word.style.setProperty("--ink-amount", String(inkFor(carried[i][position])));
+    word.dataset.share = percent(carried[i][position]);
+    word.classList.toggle("much", carried[i][position] >= 0.05);
+  });
+  find("narration").textContent = `${STAGES[i]}: ${describe(swap.words.after, carried[i])}`;
+  drawJourney(swap);
+}
+
+/** Says which words carry the news. */
+function describe(numbers: number[], amounts: Float64Array): string {
+  const sentences = sentencesOf(numbers);
+  const carriers = mostSeen(amounts, 2).filter((i) => amounts[i] >= 0.2)
+    .map((i) => `“${WORDS[numbers[i]]}” in sentence ${sentences.findIndex((positions) => positions.includes(i)) + 1} (${percent(amounts[i])})`);
+  return carriers.length === 0 ? "No single word carries much of the news." : `The news is in ${carriers.join(" and ")}.`;
+}
+
+function stop(): void {
+  clearInterval(timer);
+  timer = undefined;
+  play.textContent = "Follow the news";
+}
+
+function start(): void {
+  show(0);
+  play.textContent = "Stop";
+  timer = setInterval(() => {
+    if (!carried[stage + 1]) return; // Still testing.
+    show(stage + 1);
+    if (stage === STAGES.length - 1) stop();
+  }, SECONDS_PER_STAGE * 1000);
+}
+
+/** The conclusions are ours, but every number comes from the measurements. */
+function drawFindings({ news: { carried, swaps } }: Findings): void {
+  const [PLACE, TO, MARK]: Role[] = ["the place in its sentence", "“to” in its sentence", "the question mark"];
+  const { "where is person": person, "who has thing": holder, "where is thing": thing } = carried;
+  const table = (shares: Record<Role, number[]>) => shareTable("After layer", ["none", ...model.layers.map((_, i) => String(i + 1))],
+    ROLES.map((role) => ({ name: role[0].toUpperCase() + role.slice(1), shares: shares[role] })));
+  find("found").append(
+    finding("Where is Ann? The place takes note", `If Ann goes somewhere, the place at the end of that sentence picks up the news `
+      + `in layer 1. After it, the place carries ${percent(person[PLACE][1])} of the news, and the name itself nothing. In layer `
+      + `2, the “?” collects it from there. This fits what we found with brain surgery: one head in layer 1 looks from the place `
+      + `back to the person.`, table(person)),
+    finding("Who has the ball? A small word takes note", `Here the news goes to a word you would never guess: “to”, in “took the `
+      + `ball to”. After layer 1, it carries ${percent(holder[TO][1])}. `
+      + "Nobody told the model to keep notes there. But at that word, it has just read who took what.", table(holder)),
+    finding("Where is the ball? The news has to wait", `This question takes two steps. After layer 2, the place still carries `
+      + `${percent(thing[PLACE][2])} of the news, and the “?” ${percent(thing[MARK][2])}. The “?” gets it in layer 3, one layer `
+      + `later than for the other questions. First, it has to find out who has the ball.`, table(thing)),
+  );
+  find("measured").textContent = `Each table shows the average of ${swaps} changed stories. In each one, we changed who did `
+      + `something, the answer changed, and the model got both `
+    + "stories right. The columns don’t always add up to 100%, because words can also carry the news together.";
+}
+
+play.addEventListener("click", () => (timer === undefined ? start() : stop()));
+const findings = await fetchFindings();
+if (findings) drawFindings(findings);
+buildAsker(read, true);

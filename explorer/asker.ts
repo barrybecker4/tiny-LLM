@@ -1,0 +1,102 @@
+// The place where you write a story and pick a question. Every page of the explorer has one.
+
+import { createRandom } from "../model/random.ts";
+import { writeStory } from "../model/stories.ts";
+import { LONGEST_TEXT } from "../model/transformer.ts";
+import { encode, WORDS } from "../model/words.ts";
+import { PEOPLE, PLACES, THINGS } from "../model/world.ts";
+import { button, find, make } from "./page.ts";
+import { check, fixCapitals, questionsAbout, splitQuestion, unknownWords, type Verdict } from "./text.ts";
+
+const FIRST_TEXT =
+  "Ann took the ball to the kitchen. Ann gave the ball to Bill. Bill went to the garden. Where is the ball?";
+
+/** A text that the model can read. */
+export interface Asked {
+  words: number[];
+  truth: Verdict;
+}
+
+const input = make("textarea");
+const problem = make("p");
+const questions = make("div");
+const random = createRandom(Date.now());
+
+/**
+ * Builds the asker, and calls `hear` whenever there is a new text, or with undefined if the model can't read it.
+ * An experiment needs to know the right answer, so it is strict: the text must make sense and end with a question.
+ */
+export function buildAsker(hear: (asked?: Asked) => void, strict: boolean): void {
+  const read = () => {
+    const text = fixCapitals(input.value.trim());
+    drawQuestions(text, read);
+    const truth = check(text);
+    problem.textContent = findProblem(text) ?? (strict && "problem" in truth ? explain(text, truth.problem) : "");
+    hear(problem.textContent === "" ? { words: encode(text), truth } : undefined);
+  };
+  input.id = "text";
+  input.rows = 3;
+  input.spellcheck = false;
+  input.autocomplete = "off";
+  input.addEventListener("input", read);
+  const label = make("label", "", "Your story, ending with a question");
+  label.htmlFor = input.id;
+  problem.id = "problem";
+  problem.role = "status";
+  questions.id = "questions";
+  questions.role = "group";
+  questions.ariaLabel = "Ask";
+  const another = button("New story", () => {
+    const { text, question } = writeStory(random, "test"); // Test stories are ones it has never practiced on.
+    setText(`${text} ${question}`, read);
+  });
+  another.id = "new-story";
+  find("asker").append(label, input, problem, make("div", "asking", make("span", "", "Ask"), questions, another), wordBank(read));
+  setText(FIRST_TEXT, read);
+}
+
+function setText(text: string, read: () => void): void {
+  input.value = text;
+  read();
+}
+
+/** The reason why the model can't read a text, if there is one. */
+function findProblem(text: string): string | undefined {
+  if (text === "") return "Write a story, or press “New story”.";
+  const unknown = unknownWords(text);
+  if (unknown.length > 0) {
+    const names = unknown.map((word) => `“${word}”`).join(", ");
+    return `The model has never seen ${names}. Open “Words you can use” to see the words it knows.`;
+  }
+  return encode(text).length > LONGEST_TEXT ? `A text can have at most ${LONGEST_TEXT} words.` : undefined;
+}
+
+function explain(text: string, problem: string): string {
+  return text.endsWith("?") ? `To experiment, we need a story that makes sense. ${problem}` : "End your text with a question, or pick one below.";
+}
+
+/** Offers a question about everyone and everything in the story. */
+function drawQuestions(text: string, read: () => void): void {
+  const { story, question } = splitQuestion(text);
+  questions.replaceChildren(...questionsAbout(story).map((suggestion) => {
+    const chip = button(suggestion, () => setText(`${story} ${suggestion}`, read));
+    chip.setAttribute("aria-pressed", String(suggestion === question));
+    return chip;
+  }));
+}
+
+function wordBank(read: () => void): HTMLElement {
+  const others = WORDS.filter((word) => ![...PEOPLE, ...PLACES, ...THINGS, "<end>"].includes(word));
+  const groups = { People: PEOPLE, Places: PLACES, Things: THINGS, Others: others };
+  const bank = make("div", "", ...Object.entries(groups).map(([name, words]) =>
+    make("div", "", make("span", "", name), ...words.map((word) => button(word, () => {
+      const { selectionStart, selectionEnd, value } = input;
+      const space = selectionStart > 0 && !/\s$/.test(value.slice(0, selectionStart)) && !/[.?]/.test(word) ? " " : "";
+      input.setRangeText(space + word, selectionStart, selectionEnd, "end");
+      read();
+    })))));
+  bank.id = "word-bank";
+  const examples = make("em", "", "Ann went to the park. Ann took the ball to the park. Ann gave the ball to Bill.");
+  return make("details", "", make("summary", "", "Words you can use"),
+    make("p", "", "These are the only words the model has ever seen. It knows three kinds of sentences: ", examples), bank);
+}

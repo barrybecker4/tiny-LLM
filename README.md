@@ -92,13 +92,61 @@ That is no lucky example. Here is how often the right answer is already on top, 
 After two layers, the model nearly always knows where people are and who has what. Finding a thing takes both, so that has
 to wait for the third layer. Before that, it does barely better than the best lazy shortcut.
 
+## Experiment on it
+
+Seeing where a model looks is a clue to how it thinks. To test a clue, you have to change something and see what
+happens. The other three pages of `npm run explore` let you do that. Each one also shows what we found on many stories,
+because a single example may be luck.
+
+**Watch it learn.** Drag a slider to bring back the model as it was at any moment during training. It learns in stages:
+
+| Stories read | Proper sentences | Where is Ann? | Who has the ball? | Where is the ball? |
+|---|---|---|---|---|
+| 0 | 0% | 2.5% | 5.8% | 0.5% |
+| 2,000 | 20% | 13.5% | 13.0% | 15.5% |
+| 5,000 | 88% | 36.5% | 12.6% | 37.8% |
+| 40,000 | 98% | 89.5% | 72.9% | 53.4% |
+| 80,000 | 99% | 94.5% | 96.6% | 63.7% |
+| 120,000 | 99% | 96.5% | 98.6% | 89.6% |
+
+So grammar comes first, then the questions that take one step, and last the one that takes two.
+
+**Do brain surgery.** Switch off any of the 32 heads, the small networks, or word order. The model can do without most of
+them, one at a time. But some have a clear job. Here are the right answers on 1,200 test stories:
+
+| | Where is Ann? | Who has the ball? | Where is the ball? |
+|---|---|---|---|
+| Nothing switched off | 99.0% | 100.0% | 97.4% |
+| Without layer 1, head 2 | 49.8% | 93.4% | 51.0% |
+| Without layer 3, head 8 | 98.8% | 100.0% | 80.7% |
+| Without layer 3, head 3 | 99.0% | 100.0% | 95.8% |
+
+The first of these heads lets a place look back at who went there. The second only matters for the question that takes
+two steps. The third is a warning: the final "?" gives more of its attention to the right answer there than in any other
+head, 62%, and yet the model hardly needs it.
+
+Surgery can mislead you, too. Without layer 1, head 3, only 30% of the "who" answers are right. But if that head may keep
+talking, as long as it always says the same, the "who" answers are back at 92% and "Where is the ball?" falls to 9%. So
+that head matters, but we can't say what for. The other three findings hold for both kinds of surgery.
+
+**Change the story.** Replace one name, and follow the news to the answer. To find out which word carries it, the
+model reads the changed story, but at one word we put back what it was thinking when it read the original. If the old
+answer returns, that word was carrying the news. On 576 changed stories, the news travels like this:
+
+- **Where is Ann?** In layer 1, it moves from the name to the place in the same sentence. In layer 2, the "?" collects it.
+- **Who has the ball?** In layer 1, it moves to the little word "to" in "took the ball to". Nobody told the model to keep
+  notes there. In layer 2, the "?" collects it.
+- **Where is the ball?** It moves to the place in layer 1, but then has to wait. The "?" only collects it in layer 3,
+  because first it has to find out who has the ball.
+
 ## The saved model
 
 Training is slow, but it only has to happen once. The trained model is saved in `trained/`, and every program that needs
 it opens it from there. The folder belongs in the repository, so that others can use the model without training it.
 
 You can also keep training the saved model with `npm run train more`. It reads new stories, takes smaller steps, and adds
-the result to `trained/`. From then on, the other programs use that one. The older snapshots stay.
+the result to `trained/`. From then on, the other programs use that one. The older snapshots stay. Run
+`npm run experiments` afterward, because what we found out about the old model may not hold for the new one.
 
 ## Try it
 
@@ -111,10 +159,11 @@ npm run learning      # see how a nudge shrinks a mistake, and watch a very simp
 npm run transformer   # meet the untrained model, see attention at work, and watch it memorize ten stories
 npm run score         # see how the trained model learned, what it scores, and what it gets wrong
 npm run ask "Ann took the ball to the kitchen. Ann gave the ball to Bill. Where is the ball?"
-npm run explore       # watch the trained model think, in your browser
+npm run explore       # watch the trained model think, and experiment on it, in your browser
 npm run train         # train the model again from nothing, which takes about 50 minutes on 4 cores
 npm run train more    # keep training the saved model, with 100,000 more stories
 npm run train 5000    # a quick try-out, saved separately. This is too little practice to answer well
+npm run experiments   # run the experiments on many stories again, which takes about 10 minutes on 4 cores
 npm test              # check that every answer and every slope is right, and that the trained model scores at least 95%
 ```
 
@@ -141,9 +190,18 @@ Everything that counts toward the 1,000 lines is in `model/`, which uses no libr
 14. `model/snapshot.ts`: packs a whole model into text, and opens it again.
 
 The `trained/` folder holds the trained model, with snapshots from along the way that show how it learned.
+It also holds `findings.json`, with what the experiments found.
 
-The `explorer/` folder is the web page. `explorer/thought.ts` picks the numbers for one moment out of a recording, and
-`story.ts`, `stages.ts` and `heads.ts` draw them. `explorer/serve.ts` hands the files to your browser.
+The `explorer/` folder has the web pages. Each page has a program of its own: `main.ts`, `learn.ts`, `surgery.ts` and
+`swap.ts`. The ideas behind them are in small files that don't draw anything:
+
+- `thought.ts` picks the numbers for one moment out of a recording.
+- `grammar.ts` judges the sentences that the model writes.
+- `parts.ts` switches parts of the model off.
+- `news.ts` changes a name and finds out which words carry the news.
+- `findings.ts` says what we measured, and `demos/experiments.ts` measures it.
+
+The other files draw parts of the pages, and `serve.ts` hands everything to your browser.
 
 The `tests/` folder has a separate checker that works out each answer again from the text alone, and the lazy
 shortcuts that a real understanding has to beat. It also checks every slope by really making the nudge, and has the

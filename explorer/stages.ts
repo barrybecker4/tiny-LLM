@@ -1,6 +1,7 @@
 // Draws the best guesses before the first layer and after each one, so you can see the answer take shape.
 
-import { find, make, percent } from "./page.ts";
+import { guessBars } from "./guesses.ts";
+import { find, make } from "./page.ts";
 import { bestGuesses, settlesAt, type Thought } from "./thought.ts";
 
 const list = find("stages");
@@ -22,14 +23,7 @@ export function drawStages(thought: Thought): void {
   stages.forEach((stage, layer) => {
     const name = make("span", "stage-name", layer === 0 ? "Before layer 1" : `After layer ${layer}`);
     if (layer === settled) name.append(make("b", "", `“${final}” takes the lead`));
-    const guesses = bestGuesses(thought, layer).map(({ word, chance }) => {
-      const bar = make("i");
-      bar.style.setProperty("--chance", String(chance));
-      // The answer keeps its color in every stage, wherever it ranks.
-      return make("span", word === final ? "guess final" : "guess",
-        make("span", "", word), make("span", "", bar), make("span", "", percent(chance)));
-    });
-    stage.replaceChildren(name, ...guesses);
+    stage.replaceChildren(name, ...guessBars(bestGuesses(thought, layer), final));
     if (layer === thought.layer) stage.setAttribute("aria-current", "step");
     else stage.removeAttribute("aria-current");
   });

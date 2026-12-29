@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Change the story</title>
+<meta name="viewport" content="width=device-width">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23ffc628'/%3E%3Cpath d='M4 11q4-9 8 0' fill='none' stroke='%231b1c20' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="swap.ts"></script>
+</head>
+<body>
+<header>
+  <nav aria-label="Pages">
+    <a href="index.html">Follow a thought</a>
+    <a href="learn.html">Watch it learn</a>
+    <a href="surgery.html">Brain surgery</a>
+    <a href="swap.html" aria-current="page">Change the story</a>
+  </nav>
+  <h1>Change the story</h1>
+  <p>Change one name, and the answer may change too. But the answer comes from the last word, “?”. So how does the news get
+    there? Follow it, layer by layer.</p>
+  <div id="asker" class="asker"></div>
+</header>
+
+<main id="lab" class="swap" hidden>
+  <section class="picture" aria-labelledby="story-title">
+    <h2 id="story-title">Click a name to change it</h2>
+    <div id="people" role="group" aria-label="Who should it be instead?"></div>
+    <div id="story"></div>
+    <p id="narration" aria-live="polite"></p>
+  </section>
+
+  <section class="ladder" aria-labelledby="answers-title">
+    <h2 id="answers-title">Its answer</h2>
+    <div id="answers"></div>
+  </section>
+
+  <section class="wide" id="journey" aria-labelledby="journey-title">
+    <div class="top">
+      <h2 id="journey-title">Which word carries the news?</h2>
+      <button id="play">Follow the news</button>
+    </div>
+    <p>To find out, the model reads the changed story, but in one place we put back what it was thinking when it read the original. If its
+      answer goes back too, that place was carrying the news. We try this for every word, after every layer.</p>
+    <div id="journey-stages"></div>
+  </section>
+
+  <section class="notes wide">
+    <h2>What we found</h2>
+    <div id="found" class="found"></div>
+    <p id="measured" class="hint"></p>
+    <p id="stale" hidden>There are no findings for this model yet. To measure them, run: npm run experiments</p>
+  </section>
+</main>
+<p id="loading">Opening the trained model…</p>
+</body>
+</html>

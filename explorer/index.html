@@ -10,26 +10,16 @@
 </head>
 <body>
 <header>
+  <nav aria-label="Pages">
+    <a href="index.html" aria-current="page">Follow a thought</a>
+    <a href="learn.html">Watch it learn</a>
+    <a href="surgery.html">Brain surgery</a>
+    <a href="swap.html">Change the story</a>
+  </nav>
   <h1>Follow a thought</h1>
   <p>This tiny language model reads a story and works out the answer to a question. Ask it something, then watch
     it look back through the story, layer by layer, until it knows.</p>
-
-  <label for="text">Your story, ending with a question</label>
-  <textarea id="text" rows="3" spellcheck="false" autocomplete="off"></textarea>
-  <p id="problem" role="status"></p>
-
-  <div class="asking">
-    <span id="ask-label">Ask</span>
-    <div id="questions" role="group" aria-labelledby="ask-label"></div>
-    <button id="new-story">New story</button>
-  </div>
-
-  <details id="known">
-    <summary>Words you can use</summary>
-    <p>These are the only words the model has ever seen. It knows three kinds of sentences:
-      <em>Ann went to the park. Ann took the ball to the park. Ann gave the ball to Bill.</em></p>
-    <div id="word-bank"></div>
-  </details>
+  <div id="asker" class="asker"></div>
 </header>
 
 <main id="thinking" hidden>
@@ -42,7 +32,7 @@
   </section>
 
   <section class="ladder" aria-labelledby="guess-title">
-    <div class="ladder-top">
+    <div class="top">
       <h2 id="guess-title"></h2>
       <button id="play">Watch it think</button>
     </div>
@@ -71,7 +61,7 @@
         finished. Really, it answers only after the last layer.</dd></div>
       <div><dt>Be careful</dt>
       <dd>Seeing where a model looks is a clue to how it thinks, not proof. Some heads look at words that turn out not to
-        matter.</dd></div>
+        matter. For stronger evidence, try <a href="surgery.html">brain surgery</a>.</dd></div>
     </dl>
   </section>
 </main>

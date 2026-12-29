@@ -2,8 +2,8 @@
 
 import { WORDS } from "../model/words.ts";
 import { button, find, make, percent } from "./page.ts";
-import { sentencesOf } from "./story.ts";
-import { inkFor, mostSeen, sharesOfHead, type Thought } from "./thought.ts";
+import { miniStory } from "./story.ts";
+import { mostSeen, sharesOfHead, type Thought } from "./thought.ts";
 
 const list = find("heads");
 const title = find("heads-title");
@@ -17,12 +17,7 @@ export function drawHeads(thought: Thought, choose: (head?: number) => void): vo
   const focused = [...list.children].indexOf(document.activeElement!);
   list.replaceChildren(...recording.attention[layer - 1].map((_, head) => {
     const shares = sharesOfHead(thought, head);
-    const story = make("span", "mini", ...sentencesOf(words).map((sentence) => make("div", "", ...sentence.map((i) => {
-      const word = make("i", i === from ? "from" : i > from ? "later" : "");
-      word.style.setProperty("--length", String(WORDS[words[i]].length));
-      word.style.setProperty("--ink-amount", String(inkFor(shares[i])));
-      return word;
-    }))));
+    const story = miniStory(words, shares, (i) => (i === from ? "from" : i > from ? "later" : ""));
     const [most] = mostSeen(shares, 1);
     const target = most === from ? "itself" : `“${WORDS[words[most]]}”`;
     const card = button("", () => choose(head === chosen ? undefined : head));

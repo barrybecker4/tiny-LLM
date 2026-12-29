@@ -1,0 +1,762 @@
+{
+ "file": "after-300000.json",
+ "learning": {
+  "snapshots": [
+   {
+    "practiced": 0,
+    "proper": 0,
+    "rightKind": 0.34,
+    "right": {
+     "where is person": 0.025,
+     "who has thing": 0.058,
+     "where is thing": 0.005
+    }
+   },
+   {
+    "practiced": 504,
+    "proper": 0,
+    "rightKind": 0.64,
+    "right": {
+     "where is person": 0.13,
+     "who has thing": 0,
+     "where is thing": 0.155
+    }
+   },
+   {
+    "practiced": 1000,
+    "proper": 0,
+    "rightKind": 0.64,
+    "right": {
+     "where is person": 0.175,
+     "who has thing": 0,
+     "where is thing": 0.15
+    }
+   },
+   {
+    "practiced": 2000,
+    "proper": 0.202,
+    "rightKind": 1,
+    "right": {
+     "where is person": 0.135,
+     "who has thing": 0.13,
+     "where is thing": 0.155
+    }
+   },
+   {
+    "practiced": 5000,
+    "proper": 0.878,
+    "rightKind": 1,
+    "right": {
+     "where is person": 0.365,
+     "who has thing": 0.126,
+     "where is thing": 0.378
+    }
+   },
+   {
+    "practiced": 10000,
+    "proper": 0.975,
+    "rightKind": 1,
+    "right": {
+     "where is person": 0.42,
+     "who has thing": 0.072,
+     "where is thing": 0.523
+    }
+   },
+   {
+    "practiced": 20000,
+    "proper": 0.968,
+    "rightKind": 1,
+    "right": {
+     "where is person": 0.4,
+     "who has thing": 0.604,
+     "where is thing": 0.523
+    }
+   },
+   {
+    "practiced": 40000,
+    "proper": 0.975,
+    "rightKind": 1,
+    "right": {
+     "where is person": 0.895,
+     "who has thing": 0.729,
+     "where is thing": 0.534
+    }
+   },
+   {
+    "practiced": 80000,
+    "proper": 0.987,
+    "rightKind": 1,
+    "right": {
+     "where is person": 0.945,
+     "who has thing": 0.966,
+     "where is thing": 0.637
+    }
+   },
+   {
+    "practiced": 120000,
+    "proper": 0.988,
+    "rightKind": 1,
+    "right": {
+     "where is person": 0.965,
+     "who has thing": 0.986,
+     "where is thing": 0.896
+    }
+   },
+   {
+    "practiced": 160000,
+    "proper": 0.995,
+    "rightKind": 1,
+    "right": {
+     "where is person": 0.985,
+     "who has thing": 1,
+     "where is thing": 0.902
+    }
+   },
+   {
+    "practiced": 240000,
+    "proper": 1,
+    "rightKind": 1,
+    "right": {
+     "where is person": 0.985,
+     "who has thing": 1,
+     "where is thing": 0.974
+    }
+   },
+   {
+    "practiced": 300000,
+    "proper": 1,
+    "rightKind": 1,
+    "right": {
+     "where is person": 1,
+     "who has thing": 1,
+     "where is thing": 0.979
+    }
+   }
+  ],
+  "texts": 48,
+  "stories": 600
+ },
+ "surgery": {
+  "whole": {
+   "where is person": 0.99,
+   "who has thing": 1,
+   "where is thing": 0.974
+  },
+  "parts": [
+   {
+    "part": {
+     "kind": "order"
+    },
+    "right": {
+     "where is person": 0.89,
+     "who has thing": 0.983,
+     "where is thing": 0.849
+    },
+    "looksAtAnswer": 0
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 0,
+     "head": 0
+    },
+    "right": {
+     "where is person": 0.892,
+     "who has thing": 0.885,
+     "where is thing": 0.753
+    },
+    "looksAtAnswer": 0.002
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 0,
+     "head": 1
+    },
+    "right": {
+     "where is person": 0.498,
+     "who has thing": 0.934,
+     "where is thing": 0.51
+    },
+    "looksAtAnswer": 0.004
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 0,
+     "head": 2
+    },
+    "right": {
+     "where is person": 0.902,
+     "who has thing": 0.299,
+     "where is thing": 0.737
+    },
+    "looksAtAnswer": 0.002
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 0,
+     "head": 3
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.958
+    },
+    "looksAtAnswer": 0.2
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 0,
+     "head": 4
+    },
+    "right": {
+     "where is person": 0.958,
+     "who has thing": 0.681,
+     "where is thing": 0.844
+    },
+    "looksAtAnswer": 0.001
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 0,
+     "head": 5
+    },
+    "right": {
+     "where is person": 0.988,
+     "who has thing": 0.995,
+     "where is thing": 0.958
+    },
+    "looksAtAnswer": 0.006
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 0,
+     "head": 6
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 0.998,
+     "where is thing": 0.909
+    },
+    "looksAtAnswer": 0.174
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 0,
+     "head": 7
+    },
+    "right": {
+     "where is person": 0.993,
+     "who has thing": 1,
+     "where is thing": 0.964
+    },
+    "looksAtAnswer": 0.183
+   },
+   {
+    "part": {
+     "kind": "network",
+     "layer": 0
+    },
+    "right": {
+     "where is person": 0.985,
+     "who has thing": 0.983,
+     "where is thing": 0.93
+    },
+    "looksAtAnswer": 0
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 1,
+     "head": 0
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.977
+    },
+    "looksAtAnswer": 0.005
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 1,
+     "head": 1
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.966
+    },
+    "looksAtAnswer": 0.029
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 1,
+     "head": 2
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.971
+    },
+    "looksAtAnswer": 0.244
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 1,
+     "head": 3
+    },
+    "right": {
+     "where is person": 0.424,
+     "who has thing": 0.738,
+     "where is thing": 0.815
+    },
+    "looksAtAnswer": 0.418
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 1,
+     "head": 4
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.974
+    },
+    "looksAtAnswer": 0.001
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 1,
+     "head": 5
+    },
+    "right": {
+     "where is person": 0.993,
+     "who has thing": 1,
+     "where is thing": 0.969
+    },
+    "looksAtAnswer": 0.006
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 1,
+     "head": 6
+    },
+    "right": {
+     "where is person": 0.988,
+     "who has thing": 1,
+     "where is thing": 0.969
+    },
+    "looksAtAnswer": 0.163
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 1,
+     "head": 7
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.911
+    },
+    "looksAtAnswer": 0.196
+   },
+   {
+    "part": {
+     "kind": "network",
+     "layer": 1
+    },
+    "right": {
+     "where is person": 0.983,
+     "who has thing": 1,
+     "where is thing": 0.966
+    },
+    "looksAtAnswer": 0
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 2,
+     "head": 0
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.974
+    },
+    "looksAtAnswer": 0.002
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 2,
+     "head": 1
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.974
+    },
+    "looksAtAnswer": 0.004
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 2,
+     "head": 2
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.958
+    },
+    "looksAtAnswer": 0.618
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 2,
+     "head": 3
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.971
+    },
+    "looksAtAnswer": 0.171
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 2,
+     "head": 4
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.974
+    },
+    "looksAtAnswer": 0.006
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 2,
+     "head": 5
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.974
+    },
+    "looksAtAnswer": 0.006
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 2,
+     "head": 6
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.971
+    },
+    "looksAtAnswer": 0.278
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 2,
+     "head": 7
+    },
+    "right": {
+     "where is person": 0.988,
+     "who has thing": 1,
+     "where is thing": 0.807
+    },
+    "looksAtAnswer": 0.467
+   },
+   {
+    "part": {
+     "kind": "network",
+     "layer": 2
+    },
+    "right": {
+     "where is person": 0.993,
+     "who has thing": 1,
+     "where is thing": 0.964
+    },
+    "looksAtAnswer": 0
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 3,
+     "head": 0
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.974
+    },
+    "looksAtAnswer": 0.1
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 3,
+     "head": 1
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.969
+    },
+    "looksAtAnswer": 0.153
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 3,
+     "head": 2
+    },
+    "right": {
+     "where is person": 0.988,
+     "who has thing": 1,
+     "where is thing": 0.977
+    },
+    "looksAtAnswer": 0.005
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 3,
+     "head": 3
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.974
+    },
+    "looksAtAnswer": 0.066
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 3,
+     "head": 4
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.974
+    },
+    "looksAtAnswer": 0
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 3,
+     "head": 5
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.974
+    },
+    "looksAtAnswer": 0.093
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 3,
+     "head": 6
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.971
+    },
+    "looksAtAnswer": 0.056
+   },
+   {
+    "part": {
+     "kind": "head",
+     "layer": 3,
+     "head": 7
+    },
+    "right": {
+     "where is person": 0.988,
+     "who has thing": 0.995,
+     "where is thing": 0.971
+    },
+    "looksAtAnswer": 0.266
+   },
+   {
+    "part": {
+     "kind": "network",
+     "layer": 3
+    },
+    "right": {
+     "where is person": 0.99,
+     "who has thing": 1,
+     "where is thing": 0.971
+    },
+    "looksAtAnswer": 0
+   }
+  ],
+  "gentle": {
+   "whoWentWhere": {
+    "where is person": 0.495,
+    "who has thing": 0.926,
+    "where is thing": 0.518
+   },
+   "secondStep": {
+    "where is person": 0.99,
+    "who has thing": 1,
+    "where is thing": 0.81
+   },
+   "onlyLooks": {
+    "where is person": 0.985,
+    "who has thing": 1,
+    "where is thing": 0.951
+   },
+   "misleading": {
+    "where is person": 0.853,
+    "who has thing": 0.924,
+    "where is thing": 0.089
+   }
+  },
+  "stories": 1200
+ },
+ "news": {
+  "carried": {
+   "where is person": {
+    "the changed name": [
+     1,
+     0,
+     0,
+     0,
+     0
+    ],
+    "“to” in its sentence": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "the place in its sentence": [
+     0,
+     1,
+     0.05,
+     0,
+     0
+    ],
+    "any other word": [
+     0,
+     0,
+     0.002,
+     0,
+     0
+    ],
+    "the question mark": [
+     0,
+     0,
+     0.945,
+     0.999,
+     1
+    ]
+   },
+   "who has thing": {
+    "the changed name": [
+     1,
+     0,
+     0,
+     0,
+     0
+    ],
+    "“to” in its sentence": [
+     0,
+     0.999,
+     0,
+     0,
+     0
+    ],
+    "the place in its sentence": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "any other word": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "the question mark": [
+     0,
+     0,
+     0.909,
+     0.961,
+     1
+    ]
+   },
+   "where is thing": {
+    "the changed name": [
+     1,
+     0.004,
+     0,
+     0,
+     0
+    ],
+    "“to” in its sentence": [
+     0,
+     0.003,
+     0,
+     0,
+     0
+    ],
+    "the place in its sentence": [
+     0,
+     0.908,
+     0.819,
+     0.002,
+     0
+    ],
+    "any other word": [
+     0,
+     0.01,
+     0.131,
+     0.009,
+     0
+    ],
+    "the question mark": [
+     0,
+     0,
+     0.001,
+     0.996,
+     1
+    ]
+   }
+  },
+  "swaps": 192
+ }
+}
