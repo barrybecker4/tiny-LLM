@@ -345,7 +345,11 @@ dt { font-weight: 700; }
 dd { margin: 0; }
 #loading { padding: 24px 20px; text-align: center; }
 
+/* On a narrow screen, everything is in one column. Words about where to look change along with that. */
+.if-narrow { display: none; }
 @media (max-width: 860px) {
+  .if-wide { display: none; }
+  .if-narrow { display: inline; }
   main { grid-template: "story" "guesses" "heads" "notes" / minmax(0, 1fr); }
   .learn, .surgery { grid-template: none; }
   .swap { grid-template: "story" "guesses" "journey" "notes" / minmax(0, 1fr); }
@@ -538,7 +542,7 @@ input#moment { display: block; width: calc(80% + 16px); height: 40px; margin: 0 
 #compare, #onward, #write, #show-answer { background: var(--ink); color: var(--page); border-color: var(--ink); font-weight: 600; }
 .turn { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; padding-top: 22px; border-top: 1px solid var(--line); }
 .turn #over { margin-left: auto; }
-@media (max-width: 860px) {
+@media (max-width: 860px) { /* The same width as for .if-narrow. */
   .step, .both { grid-template-columns: minmax(0, 1fr); }
   #you-first .try { order: -1; }
 }

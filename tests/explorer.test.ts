@@ -131,6 +131,16 @@ test("the website opens on the lesson", () => {
   assert.ok(pageOf("index").includes('<meta http-equiv="refresh" content="0; url=lesson.html">'));
 });
 
+test("the lesson and the network say where to look on a wide and on a narrow screen", () => {
+  assert.ok(pageOf("lesson").includes('Read the story <span class="if-wide">on the right</span><span class="if-narrow">above</span>, and'));
+  assert.ok(pageOf("network").includes('<span class="if-wide">beside</span><span class="if-narrow">above</span> the drawing'));
+  // The words have to change at the width where the layout does.
+  const style = readFileSync(new URL("../explorer/style.css", import.meta.url), "utf8");
+  const widthOf = (rule: string) => style.slice(0, style.indexOf(rule)).match(/@media \(max-width: \d+px\)/g)?.at(-1);
+  assert.ok(style.includes(".if-wide { display: none; }"));
+  for (const rule of ["#you-first .try { order: -1; }", ".side, .side-panel { display: contents; }"]) assert.equal(widthOf(rule), widthOf(".if-wide { display: none; }"));
+});
+
 test("every tab points newcomers to the lesson, gives them a task, and leads to the next tab", () => {
   const next = TABS.map((tab) => {
     const page = pageOf(tab);
