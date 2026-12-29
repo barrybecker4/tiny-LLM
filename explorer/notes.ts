@@ -8,6 +8,8 @@ export interface Notes {
   finished?: number;
   /** Their first answer to the question in each step, and whether it was right. */
   answers: Record<string, { text: string; right: boolean }>;
+  /** The steps in which they found the right answer, at once or later. */
+  found: string[];
   explanation: string;
   confusing: string;
 }
@@ -15,7 +17,7 @@ export interface Notes {
 const NAME = "tiny-llm-lesson";
 
 export function freshNotes(step: string): Notes {
-  return { step, started: Date.now(), answers: {}, explanation: "", confusing: "" };
+  return { step, started: Date.now(), answers: {}, found: [], explanation: "", confusing: "" };
 }
 
 export function openNotes(firstStep: string): Notes {

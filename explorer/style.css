@@ -1,5 +1,6 @@
 /* Colors carry meaning everywhere: the yellow highlighter is where the model looks, blue is what it answers, red is
-   wrong or damaged, and pink is news on its way to the answer. In the network, green and purple are numbers above and below 0. */
+   wrong or damaged, and pink is news on its way to the answer. In the lesson, green is a student's right answer. In the network, green and
+   purple are numbers above and below 0. */
 :root {
   color-scheme: light dark;
   --page: light-dark(#ffffff, #17181c);
@@ -11,6 +12,7 @@
   --marker: light-dark(#ffb800, #d99a00);
   --answer: light-dark(#1f4fe0, #86a6ff);
   --on-answer: light-dark(#ffffff, #10131c);
+  --right: light-dark(#0b7a4b, #5fcf9b);
   --wrong: light-dark(#b3261e, #ff9d94);
   --news: light-dark(#ff86b8, #b83a74);
   --plus: light-dark(#0b7a4b, #2e9e6b);
@@ -305,8 +307,11 @@ dd { margin: 0; }
 .quiz button { margin: 0 8px 8px 0; text-align: left; }
 .quiz button[aria-pressed="true"] { border: 2px solid var(--ink); font-weight: 600; }
 .quiz button.right { background: var(--answer); border-color: var(--answer); color: var(--on-answer); }
+.quiz button.first::after { content: "first guess"; margin-left: 8px; font-size: 13px; font-weight: 400; }
+.quiz button.right[aria-pressed="true"] { border-color: var(--ink); }
 .quiz .why { margin-top: 6px; }
-.why::before { content: attr(data-verdict); font-weight: 700; }
+.quiz .more { margin-top: 8px; }
+.why::before { content: attr(data-verdict); font-weight: 700; color: var(--right); }
 .why.wrong::before { color: var(--wrong); }
 .lesson .word:disabled { color: inherit; cursor: default; box-shadow: none; }
 .lesson .word:disabled[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--answer); }

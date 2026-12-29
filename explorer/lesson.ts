@@ -35,17 +35,19 @@ const recording = record(model, words);
 const activity = watch(model, words);
 let notes = openNotes(steps[0].id);
 
-/** What the picture of each step shows. This runs whenever a student gets there, and when they have answered its question. */
-const PICTURES: Record<string, (answered: boolean) => void> = {
+/** What the picture of each step shows when a student gets there. `found` is whether they have found the right answer. */
+const PICTURES: Record<string, (found: boolean) => void> = {
   "you-first": () => plainStory(words),
   "numbers": () => compareWords([0, 8]),
   "next-word": () => guessAfter(0),
   "practice": () => showMoment(Number(find<HTMLInputElement>("moment").value)),
-  "look-back": (answered) => (answered ? lookBack(NOTABLE.whoWentWhere, garden) : plainStory(words, false)),
+  "look-back": (found) => (found ? lookBack(NOTABLE.whoWentWhere, garden) : plainStory(words, false)),
   "layers": () => showLayer(1),
-  "change": (answered) => followNews(answered),
+  "change": (found) => followNews(found),
   "surgery": () => suspect(NOTABLE.onlyLooks),
 };
+/** These pictures would give the answer away, so they only show everything once it is found. */
+const SPOILERS = ["look-back", "change"];
 
 /** Puts the story on the page without any highlights. */
 function plainStory(numbers: number[], withQuestion = true, choose: (i: number) => void = () => {}): HTMLButtonElement[] {
@@ -62,10 +64,10 @@ function compareWords(pair: [number, number]): void {
   const buttons = plainStory(words, true, (i) => { if (!pair.includes(i)) compareWords([pair[1], i]); });
   buttons.forEach((word, i) => word.setAttribute("aria-pressed", String(pair.includes(i))));
   find("compared").replaceChildren(...[...pair].sort((a, b) => a - b).map((i) => make("div", "sum",
-    make("h3", "", `“${WORDS[words[i]]}”, word number ${i + 1} of the text`),
-    numberRow(`Row for “${WORDS[words[i]]}”`, rowOf(activity.meaning, i)),
-    numberRow(`+ row for position ${i + 1}`, rowOf(activity.position, i)),
-    numberRow("= what it starts with", rowOf(activity.rows[0], i)),
+    make("h3", "", `“${WORDS[words[i]]}” at position ${i + 1}`),
+    numberRow(`The word “${WORDS[words[i]]}”`, rowOf(activity.meaning, i)),
+    numberRow(`+ position ${i + 1}`, rowOf(activity.position, i)),
+    numberRow("= all it knows so far", rowOf(activity.rows[0], i)),
   )));
 }
 
@@ -128,11 +130,11 @@ function showLayer(layer: number): void {
 }
 
 /** Sends Ann to the garden instead of Bill, and finds out which word carries the news after each layer. */
-function followNews(answered: boolean): void {
+function followNews(found: boolean): void {
   const at = words.lastIndexOf(BILL);
   const swap = swapWord(model, words, at, ANN);
   plainStory(swap.words.after)[at].setAttribute("aria-pressed", "true");
-  if (!answered) return;
+  if (!found) return;
   find("next").hidden = false;
   find("next").textContent = WORDS[swap.answers.after];
   if (find("news").childElementCount > 0) return;
@@ -203,6 +205,7 @@ function show(id: string): void {
   step.querySelector(".slot")?.append(find("story"));
   drawSteps(at);
   reveal(step);
+  PICTURES[step.id]?.(isFound(step));
   find("back").hidden = at === 0;
   find("onward").hidden = at === steps.length - 1;
   find("onward").textContent = at === steps.length - 1 ? "" : `Next: ${steps[at + 1].dataset.name}`;
@@ -217,33 +220,54 @@ function drawSteps(at: number): void {
   }));
 }
 
-/** Shows what a step has to say, depending on whether its question is answered. */
-function reveal(step: HTMLElement): void {
-  const given = notes.answers[step.id];
-  const answered = given !== undefined || !step.querySelector(".quiz");
-  for (const part of step.querySelectorAll<HTMLElement>(".after")) part.hidden = !answered;
-  for (const option of step.querySelectorAll<HTMLElement>(".quiz button")) {
-    option.setAttribute("aria-pressed", String(option.textContent === given?.text));
-    option.classList.toggle("right", answered && "right" in option.dataset);
+/**
+ * Shows what a step has to say. After a first guess, students can click every answer to see the response to it. The rest
+ * of the step appears when they find the right one. `chosen` is the answer whose response they see.
+ */
+function reveal(step: HTMLElement, chosen?: HTMLElement): void {
+  const options = [...step.querySelectorAll<HTMLElement>(".quiz button")];
+  const guess = notes.answers[step.id];
+  const found = isFound(step);
+  // Someone who comes back to a step sees the right answer if they found it, or else their first guess.
+  chosen ??= options.find((option) => (found ? "right" in option.dataset : option.textContent === guess?.text));
+  for (const part of step.querySelectorAll<HTMLElement>(".after")) part.hidden = !found;
+  step.querySelectorAll<HTMLElement>(".why").forEach((why, i) => {
+    const right = "right" in options[i].dataset;
+    why.hidden = options[i] !== chosen;
+    why.dataset.verdict = right ? "✓ That’s right. " : "✗ Not quite. ";
+    why.classList.toggle("wrong", !right);
+  });
+  for (const option of options) {
+    option.setAttribute("aria-pressed", String(option === chosen));
+    option.classList.toggle("right", found && "right" in option.dataset);
+    option.classList.toggle("first", option.textContent === guess?.text);
   }
-  const why = step.querySelector<HTMLElement>(".why");
-  if (why) {
-    why.hidden = !answered;
-    why.dataset.verdict = given?.right ? "✓ That’s right. " : "✗ Not quite. ";
-    why.classList.toggle("wrong", given?.right === false);
-  }
-  PICTURES[step.id]?.(answered);
+  const more = step.querySelector<HTMLElement>(".more");
+  if (!more) return;
+  more.hidden = !guess;
+  more.textContent = found ? "Click the other answers to see why they don’t fit." : "Try another answer.";
+}
+
+/** Has the student found the right answer in this step? A step without a question has nothing to find. */
+function isFound(step: HTMLElement): boolean {
+  return !step.querySelector(".quiz") || notes.answers[step.id]?.right || notes.found.includes(step.id);
 }
 
 for (const step of steps) {
-  step.querySelector(".quiz")?.setAttribute("role", "group");
-  step.querySelector(".why")?.setAttribute("role", "status");
-  for (const option of step.querySelectorAll<HTMLElement>(".quiz button")) {
+  const quiz = step.querySelector(".quiz");
+  if (!quiz) continue;
+  quiz.role = "group";
+  quiz.ariaLive = "polite"; // Reads each response aloud for people who use a screen reader.
+  quiz.append(make("p", "more hint"));
+  for (const option of quiz.querySelectorAll<HTMLElement>("button")) {
     option.addEventListener("click", () => {
-      // The first answer counts. After that, they know the right one.
-      notes.answers[step.id] ??= { text: option.textContent!, right: "right" in option.dataset };
+      const before = isFound(step);
+      const right = "right" in option.dataset;
+      notes.answers[step.id] ??= { text: option.textContent!, right };
+      if (right && !before) notes.found.push(step.id);
       saveNotes(notes);
-      reveal(step);
+      reveal(step, option);
+      if (right && !before && SPOILERS.includes(step.id)) PICTURES[step.id](true);
     });
   }
 }

@@ -53,7 +53,7 @@ test("the website has every file it needs, and no code that a browser can't read
   for (const { file } of readMilestones()) assert.ok(site.has(`trained/${file}`));
 });
 
-test("the lesson takes about 30 minutes, and every question in it has one right answer", () => {
+test("the lesson takes about 30 minutes, and every question in it has one right answer and a response to each", () => {
   const lesson = read("explorer/lesson.html");
   const minutes = [...lesson.matchAll(/data-minutes="(\d+)"/g)].map(([, count]) => Number(count));
   assert.equal(minutes.reduce((total, count) => total + count), 30);
@@ -61,7 +61,7 @@ test("the lesson takes about 30 minutes, and every question in it has one right 
   assert.ok(questions.length >= 8);
   for (const question of questions) {
     assert.equal(question.split("data-right").length, 2, question);
-    assert.ok(question.includes('class="why"'), question);
+    assert.equal(question.split('class="why"').length, question.split("<button").length, question);
   }
 });
 
@@ -93,6 +93,7 @@ test("the lesson tells the truth about its story", { skip: noModel }, () => {
     const copy = openTrained(readMilestones().find((milestone) => milestone.practiced === practiced)!);
     return ["Where is Bill?", "Who has the ball?", QUESTION].map((question) => answer(copy, STORY, question));
   };
+  assert.deepEqual(young(5000), ["kitchen", "Ann", "kitchen"]);
   assert.deepEqual(young(40_000), ["garden", "Bill", "kitchen"]);
   assert.deepEqual(young(300_000), ["garden", "Bill", "garden"]);
 

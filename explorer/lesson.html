@@ -28,8 +28,9 @@
 <main id="lab" class="lesson" hidden>
   <ol id="steps"></ol>
 
-  <!-- To change what the lesson says, change it here. lesson.ts only runs the pictures and the questions. The first button
-       with "data-right" is the right answer. What has the class "after" appears once a student has answered. -->
+  <!-- To change what the lesson says, change it here. lesson.ts only runs the pictures and the questions. The button
+       with "data-right" is the right answer. Every button has a response, with the class "why", in the same order as the buttons. What has the
+       class "after" appears once a student has found the right answer. -->
 
   <section class="step" id="you-first" data-name="You go first" data-minutes="2">
     <div class="tell">
@@ -38,7 +39,9 @@
       <div class="quiz">
         <p>Where is the ball?</p>
         <button>kitchen</button><button data-right>garden</button><button>nobody knows</button>
+        <p class="why">It was there at first. But who had it in the end, and where did that person go?</p>
         <p class="why">Ann gave the ball to Bill, and Bill took it along when he went to the garden.</p>
+        <p class="why">No sentence says it, but you can work it out. Who got the ball in sentence 2?</p>
       </div>
       <div class="after">
         <p>Look at what you just did. No sentence says that the ball is in the garden. You had to take <strong>two steps</strong>:
@@ -54,16 +57,27 @@
     <div class="tell">
       <h2>Words become numbers</h2>
       <p>A model can’t read. It can only calculate, so every word has to become numbers first.</p>
-      <p>The model knows 38 words, counting the period and the question mark. For each one, it has a <strong>row of 64 numbers</strong>. For
-        each place in the text, it has another row. It adds the two, and that is where all its thinking starts.</p>
-      <p>Click any two words to compare them.</p>
+      <p>There are two things it needs to know about each word:</p>
+      <ul>
+        <li><strong>Which word is it?</strong> The model knows 38 words, counting the period and the question mark. Each of them has its own <strong>row
+          of 64 numbers</strong>.</li>
+        <li><strong>What is its position?</strong> Is it the 1st word of the text, the 2nd, or the 9th? Each position has a row of 64 numbers, too. Order matters:
+          “Ann gave the ball to Bill” is not the same as “Bill gave the ball to Ann”.</li>
+      </ul>
+      <p>The model adds the two rows, number by number. Now a single row holds both facts.</p>
+      <p>That row is all it has to start with. “Ann” doesn’t know yet what Ann did, or even which words are next to it. It has to find that out from the
+        other words, and you’ll soon see how.</p>
+      <p>Click any two words in the story to compare their rows.</p>
       <div class="quiz">
         <p>“Ann” is in this story twice. What is different the second time?</p>
         <button>The row for the word</button><button data-right>The row for its position</button><button>Nothing</button>
+        <p class="why">Look at the top row of each “Ann” in the picture. They are the same, because it is the same word. So what is different?</p>
         <p class="why">The same word always gets the same row. Only the row for its position is different, so the sum is too.</p>
+        <p class="why">Compare the bottom rows in the picture, “all it knows so far”. They are not the same. Which of the two rows above them makes the difference?</p>
       </div>
-      <p class="after">That matters. Without positions, “Ann gave the ball to Bill” and “Bill gave the ball to Ann” would be the same
-        pile of words.</p>
+      <p class="after">So the model can tell the two “Ann”s apart. But doesn’t adding mix everything up? It could, if the numbers were badly chosen. Nobody
+        chose them, though. The model found them by practicing, and it always practiced with the sum. So they became numbers that still work
+        after adding.</p>
     </div>
     <div class="try">
       <div class="slot"></div>
@@ -82,8 +96,9 @@
       <div class="quiz">
         <p>After which of these words can it be almost certain?</p>
         <button>Ann</button><button data-right>went</button><button>the, in “to the”</button>
-        <p class="why">In this world, “went” is always followed by “to”. But nobody knows what Ann will do, or where someone will go. So
-          there it spreads its chances.</p>
+        <p class="why">Click the first “Ann” in the story. The model can’t decide between “went” and “took”, because nobody knows what Ann will do.</p>
+        <p class="why">In this world, “went” is always followed by “to”. Click “went” in the story to see how certain the model is.</p>
+        <p class="why">Click the “the” before “kitchen” in the story. Someone can go to any of the 8 places, so the model has to spread its chances.</p>
       </div>
       <div class="after">
         <p>Now click the “?” at the end. The likeliest word after that question is its answer. So <strong>answering is guessing the next
@@ -111,6 +126,8 @@
       <div class="quiz">
         <p>Make a guess before you touch the slider. What does it learn last?</p>
         <button>To write proper sentences</button><button>To say where Bill is</button><button data-right>To say where the ball is</button>
+        <p class="why">Drag the slider to 5,000 stories. Most of its sentences are proper by then. But are its answers right?</p>
+        <p class="why">Drag the slider to 40,000 stories. By then, it knows where Bill is. What does it still get wrong?</p>
         <p class="why">Drag the slider to see it happen. Grammar comes first. Then come the questions that take one step, and last
           the one that takes two.</p>
       </div>
@@ -138,6 +155,8 @@
         <p>You are the word “garden” in “Bill went to the garden”. Which word would you look at, to be useful later?</p>
         <button data-right>Bill</button><button>went</button><button>the</button>
         <p class="why">Now the picture shows where the model looks. It found the same trick by itself: “garden” makes a note that Bill is there.</p>
+        <p class="why">That tells you that someone came. But who was it? That is the news you’ll need later.</p>
+        <p class="why">“the” comes before every place and every thing, so it tells you nothing about this story.</p>
       </div>
       <div class="after">
         <p>The part of the model that does this is called a <strong>head</strong>. It has 32 of them: 8 in each of its 4 layers. Each head
@@ -164,8 +183,10 @@
         <p>For two layers, it says “kitchen”. What makes that a tempting mistake?</p>
         <button>The kitchen is the last place in the story</button><button data-right>It’s the only place in a sentence with the ball</button>
         <button>It has never seen the word “garden”</button>
+        <p class="why">Look at sentence 3. Which place does the story mention last?</p>
         <p class="why">“Ann took the ball to the kitchen” is the only sentence that has both a ball and a place. If you don’t follow the story
           any further, that is a good guess.</p>
+        <p class="why">It knows that word well: from layer 3 on, “garden” is its answer. Look for the sentences with a ball in them. What else do they mention?</p>
       </div>
       <p class="after">In layer 3, the “?” looks at “garden”. By then, “garden” has made its note about the ball. So the answer changes, and stays.
         To see all the parts at work, open <a href="network.html">See the network</a> later.</p>
@@ -186,6 +207,7 @@
         <p>Where is the ball now?</p>
         <button data-right>kitchen</button><button>garden</button>
         <p class="why">Bill has the ball, and he is still in the kitchen. The model’s answer changes, too.</p>
+        <p class="why">Ann is in the garden now. But does Ann still have the ball? Look at sentence 2.</p>
       </div>
       <div class="after">
         <p>So the news about that one name must have reached the “?”. The pink marks show which word carries it after each layer.</p>
@@ -211,7 +233,9 @@
       <div class="quiz">
         <p>Without one of them, the model gets the ball wrong. Which one?</p>
         <button>Head 3</button><button data-right>Head 8</button><button>Both are needed</button>
-        <p class="why">Without head 3, hardly anything changes, even though it looks at the answer the most.</p>
+        <p class="why">That would make sense, because it looks at the answer the most. But when we switch it off, the model still says “garden”.</p>
+        <p class="why">Without head 8, the model says “kitchen”. Without head 3, hardly anything changes, even though it looks at the answer the most.</p>
+        <p class="why">Then the model would be wrong without either of them. But it can do without one. Which one?</p>
       </div>
       <div class="after">
         <p>One story could be luck, so we also asked <span data-number="operations">400</span> questions like this about other stories. Without head 8, the model gets
