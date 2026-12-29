@@ -36,7 +36,7 @@
       <ol>
         <li>Compare the two answers. We have already changed one name for you.</li>
         <li>Press “Play through the layers”, and watch where the pink goes.</li>
-        <li>Click another name in the story, and pick someone else.</li>
+        <li>Click another dotted name in the story, and choose a replacement.</li>
       </ol>
     </div>
   </div>
@@ -45,10 +45,14 @@
 
 <main id="lab" class="swap" hidden>
   <section class="picture" aria-labelledby="story-title">
-    <h2 id="story-title">Click a name to change it</h2>
+    <h2 id="story-title" aria-live="polite"></h2>
+    <dl id="compared"></dl>
+    <p class="how-to"><strong>1. Click a dotted name. 2. Choose a replacement.</strong> In this comparison, you can replace one person’s name. To change other words,
+      edit the original story above.</p>
     <div id="people" role="group" aria-label="Who should it be instead?"></div>
     <p class="key">
-      <span class="changed">Blue outline = the name we changed</span>
+      <span class="changed">Blue outline = the selected name</span>
+      <span class="fixed">Gray name = has no valid replacement</span>
       <span class="look">Pink = restoring the original numbers restores the original answer. The percentages say how far.</span>
     </p>
     <div id="story"></div>
@@ -75,8 +79,9 @@
 
   <section class="notes wide">
     <h2>What we found</h2>
-    <div id="found" class="found"></div>
-    <p id="measured" class="hint"></p>
+    <p>Here is the summary for your kind of question, and then the ones for the other two. Your own change can look different. For example, in the
+      stories behind these tables, we never changed who receives an object.</p>
+    <div id="found"></div>
     <p id="stale" hidden>There are no findings for this model yet. To measure them, run: npm run experiments</p>
   </section>
 </main>

@@ -26,7 +26,7 @@ const questions = make("div");
 const random = createRandom(Date.now());
 /** The story as plain text, and the label above it when you edit it instead. */
 const current = make("p");
-const label = make("label", "", "Your story, ending with a question");
+const label = make("label");
 const edit = button("Edit story", () => {
   setEditing(!isEditing);
   (isEditing ? input : edit).focus();
@@ -35,9 +35,9 @@ let isEditing = false;
 
 /**
  * Builds the asker, and calls `hear` whenever there is a new text, or with undefined if the model can't read it.
- * An experiment needs to know the right answer, so it is strict: the text must make sense and end with a question.
+ * `name` is what this page calls the story. An experiment needs to know the right answer, so it is strict: the text must make sense and end with a question.
  */
-export function buildAsker(hear: (asked?: Asked) => void, strict: boolean): void {
+export function buildAsker(hear: (asked?: Asked) => void, strict: boolean, name = "Your story"): void {
   const read = () => {
     const text = fixCapitals(input.value.trim());
     drawQuestions(text, read);
@@ -46,7 +46,7 @@ export function buildAsker(hear: (asked?: Asked) => void, strict: boolean): void
     // A story with a problem has to be edited, so we don't make anyone look for the button.
     setEditing(isEditing || problem.textContent !== "");
     edit.style.visibility = problem.textContent === "" ? "" : "hidden"; // It keeps its space, so that the field doesn't move while you type.
-    current.replaceChildren(make("strong", "", "Your story: "), text);
+    current.replaceChildren(make("strong", "", `${name}: `), text);
     reset.hidden = text === FIRST_TEXT;
     saveText(text);
     hear(problem.textContent === "" ? { words: encode(text), truth } : undefined);
@@ -56,6 +56,7 @@ export function buildAsker(hear: (asked?: Asked) => void, strict: boolean): void
   input.spellcheck = false;
   input.autocomplete = "off";
   input.addEventListener("input", read);
+  label.textContent = `${name}, ending with a question`;
   label.htmlFor = input.id;
   current.id = "current-story";
   edit.id = "edit-story";
