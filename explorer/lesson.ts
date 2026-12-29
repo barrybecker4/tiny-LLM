@@ -237,6 +237,21 @@ function lookBack(part: HeadPart, from: number): void {
     + `${most === from ? "itself" : nameWord(words, most)} most strongly: ${percent(shares[most])}. `
     + "The experiments in the next steps test what information those positions carry.";
   showGardenRows(part.layer + 1);
+  guide(part.layer + 1, WORDS[words[from]]);
+}
+
+/** How many actions of the tour through the two heads the student has done. */
+let toured = 0;
+
+/** Shows the explanation of every action that the student has done, and then only the next action. */
+function guide(layer: number, word: string): void {
+  const actions = [...find("tour").children] as HTMLElement[];
+  const isDone = ({ dataset }: HTMLElement) => Number(dataset.layer) === layer && (dataset.word ?? word) === word;
+  while (toured < actions.length && isDone(actions[toured])) toured++;
+  actions.forEach((action, i) => {
+    action.hidden = i > toured;
+    action.querySelector("p")!.hidden = i >= toured;
+  });
 }
 
 function showLayer(layer: number): void {

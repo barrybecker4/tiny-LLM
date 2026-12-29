@@ -146,6 +146,7 @@ test("the lesson tells the truth about its story", { skip: noModel }, () => {
   assert.equal(looks(place("garden"), NOTABLE.whoWentWhere).most, secondBill);
   assert.equal(looks(place("kitchen"), NOTABLE.whoWentWhere).most, 0);
   assert.equal(looks(place("garden"), COLLECTOR).most, firstBill);
+  assert.equal(looks(place("kitchen"), COLLECTOR).most, place("took"));
 
   // Layer by layer
   const answers = [0, 1, 2, 3, 4].map((layer) => bestGuesses(thoughtAt(last), layer, 1)[0].word);

@@ -240,15 +240,28 @@
           <p>Some heads also favor nearby earlier words by reducing the match scores of more distant ones. Training still decides what information
             each head gathers. Nobody taught the model a rule for finding the ball.</p>
         </details>
-        <p>Click “kitchen” to see that this first head does the same kind of match for Ann. Then switch to the other head and click “garden” again.
-          It works one layer later, so “garden” already carries the note that Bill came. It matches “Bill” in sentence 2, the moment when he got the
-          ball. Now it can add: <strong>the ball is here, too</strong>.</p>
+        <p>Now follow the ball through two heads, below the picture.</p>
       </div>
     </div>
     <div class="try">
       <div id="which-head" class="choices after" role="group" aria-label="Which attention head?"></div>
       <div class="slot"></div>
       <p id="looks-at" class="after" aria-live="polite"></p>
+      <div class="after">
+        <h3>Follow the ball through two heads</h3>
+        <p>We chose these two heads because they show a useful pattern in this story. They don’t do the same thing for every word.</p>
+        <!-- Each action appears when the one before it is done, and its explanation when it is done itself. -->
+        <ol id="tour" aria-live="polite">
+          <li data-word="kitchen" data-layer="1"><strong>Click “kitchen”.</strong>
+            <p>Layer 1, head 2 matches “kitchen” with “Ann”, who went there. For “garden”, the same head matched “Bill”.</p></li>
+          <li data-layer="2"><strong>Select “Layer 2, head 8”.</strong>
+            <p>Layer 2 starts with the rows that layer 1 has updated, so garden’s row can already carry the note that Bill came. For “kitchen”,
+              layer 2, head 8 looks mostly at “took”. The pattern we want to show you is at “garden”.</p></li>
+          <li data-word="garden" data-layer="2"><strong>Click “garden”.</strong>
+            <p>Layer 2, head 8 matches “garden” with “Bill” in sentence 2, the moment when Bill got the ball. This suggests that garden’s numbers
+              receive information from that moment. In <a href="#change">Change the story</a>, we’ll test whether that matters.</p></li>
+        </ol>
+      </div>
       <div id="garden-rows" class="after row-trace"></div>
       <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/transformer.ts#Head.attention">See the code: where a head looks</a></p>
     </div>

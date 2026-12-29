@@ -365,6 +365,8 @@ dd { margin: 0; }
 .lesson .slot .word { margin-top: 22px; }
 .lesson .word.used { background: color-mix(in srgb, var(--answer) 16%, transparent); }
 #you-first .slot .word { margin-top: 10px; }
+#tour { margin-top: 12px; padding-left: 24px; }
+#tour p { margin-top: 2px; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .choices button[aria-pressed="true"] { background: var(--ink); color: var(--page); }
 .number-row { display: grid; grid-template-columns: 168px minmax(0, 1fr) 7.5rem; align-items: center; gap: 10px; margin-top: 6px; font-size: 14px; }
