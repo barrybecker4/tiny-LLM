@@ -117,7 +117,8 @@
         <p class="why">Click the “the” before “kitchen” in the story. Someone can go to any of the 8 places, so the model has to spread its chances.</p>
       </div>
       <div class="after">
-        <p>Now click the “?” at the end. The likeliest word after that question is its answer. So <strong>answering is guessing the next
+        <p>Now click the “?” at the end. The model predicts the next word from the row at the last position it has read. When the text ends with
+          “Where is the ball?”, that position is “?”. The likeliest next word there is its answer. So <strong>answering is guessing the next
           word</strong>, too.</p>
         <p>To write a whole story, it picks a next word, adds it to the text, and guesses again. Large chatbots write their answers in the same way.</p>
       </div>
@@ -168,24 +169,36 @@
     <div class="tell">
       <h2>Words look back</h2>
       <p>At first, each row describes only one word and its position. Now we’ll see how the model combines information from different
-        parts of the story. On its own, the row for “garden” has nothing about Bill yet. <strong>Attention</strong> compares that row
-        with earlier ones and blends in what matches. A position can never use words after it.</p>
+        parts of the story.</p>
+      <p>The model processes the story in four successive rounds, called <strong>layers</strong>. Each layer starts with the result of the previous
+        one. In each layer, 8 separate calculators, called <strong>attention heads</strong>, gather information at the same time. We picked two of
+        them to examine.</p>
+      <p>The model stores 64 numbers for each position. For “garden”, an attention head compares garden’s numbers with the numbers of garden and each
+        earlier word. It learned during training what counts as a good match. It turns those match scores into percentages. A position can use only
+        itself and earlier positions — the model is practicing guessing the next word, so later words stay hidden.</p>
       <div class="quiz">
-        <p>You are the word “garden” in “Bill went to the garden”. Which word would you look at, to be useful later?</p>
+        <p>You are the word “garden” in “Bill went to the garden”. Which earlier word would be most useful to match?</p>
         <button data-right>Bill</button><button>went</button><button>the</button>
-        <p class="why">Now the picture shows where the model looks. It found the same trick by itself: “garden” makes a note that Bill is there.</p>
+        <p class="why">Now the picture shows which positions received attention. In this head, “Bill” gets about 95%. That match is how “garden” can
+          pick up the note that Bill is there — not because the word understands the story the way you do.</p>
         <p class="why">That tells you that someone came. But who was it? That is the news you’ll need later.</p>
         <p class="why">“the” comes before every place and every thing, so it tells you nothing about this story.</p>
       </div>
       <div class="after">
-        <p>The calculator that does this is called an <strong>attention head</strong>. The model has 32 of them: 8 in each of its 4
-          <strong>layers</strong>. Each head gathers different information. Click “kitchen” to see that this one does the same for Ann.</p>
-        <p>Now switch to the other head and click “garden” again. It works one layer later, so “garden” already carries the note that Bill
-          came. It matches “Bill” in sentence 2, the moment when he got the ball. Now it can add: <strong>the ball is here, too</strong>.</p>
+        <p>Each head prepares a small list of numbers from every word and blends those lists using the percentages. Simplified toy example:
+          75% of [2, 0] plus 25% of [0, 4] gives [1.5, 1]. The model combines the results of all 8 heads and adds that to the current word’s row.</p>
+        <details>
+          <summary>Optional detail: nearby words</summary>
+          <p>Some heads also favor nearby earlier words by reducing the match scores of more distant ones. Training still decides what information
+            each head gathers. Nobody taught the model a rule for finding the ball.</p>
+        </details>
+        <p>Click “kitchen” to see that this first head does the same kind of match for Ann. Then switch to the other head and click “garden” again.
+          It works one layer later, so “garden” already carries the note that Bill came. It matches “Bill” in sentence 2, the moment when he got the
+          ball. Now it can add: <strong>the ball is here, too</strong>.</p>
       </div>
     </div>
     <div class="try">
-      <div id="which-head" class="choices after" role="group" aria-label="Which head?"></div>
+      <div id="which-head" class="choices after" role="group" aria-label="Which attention head?"></div>
       <div class="slot"></div>
       <p id="looks-at" class="after" aria-live="polite"></p>
       <div id="garden-rows" class="after row-trace"></div>
@@ -196,10 +209,13 @@
   <section class="step" id="layers" data-name="Layer by layer" data-minutes="4" data-stage="layers">
     <div class="tell">
       <h2>The answer takes shape</h2>
-      <p>One attention pass isn’t enough for the two-step ball question. The model updates every row in 4 successive rounds, called
-        <strong>layers</strong>. In each layer, every word gathers from earlier words, then processes what it found.</p>
-      <p>The answer has to come from the last word, “?”. So we ask it after every layer: if you had to answer now, what would you say? Click the layers one by
-        one.</p>
+      <p>Each layer has two parts. First, attention combines information from the current and earlier positions. Then 64 <strong>detectors</strong>
+        update each position separately, using the information that position now holds.</p>
+      <p>The model predicts the next word using the row of numbers at the last position it has read. When the text ends with “Where is the ball?”,
+        that position is “?”. Its next-word guess is the answer.</p>
+      <p>At any stage, we can turn the current row at “?” into scores for all 38 possible next pieces, then into chances. These early guesses are only
+        for us to look at. Even the starting row can produce a guess — here “kitchen” at about 62% — before it has gathered information from other
+        words. Click the five charts: each one shows the results after that stage, and updates the yellow attention drawing.</p>
       <div class="quiz">
         <p>For two layers, it says “kitchen”. What makes that a tempting mistake?</p>
         <button>The kitchen is the last place in the story</button><button data-right>It’s the only place in a sentence with the ball</button>
@@ -207,14 +223,18 @@
         <p class="why">Look at sentence 3. Which place does the story mention last?</p>
         <p class="why">“Ann took the ball to the kitchen” is the only sentence that has both a ball and a place. If you don’t follow the story
           any further, that is a good guess.</p>
-        <p class="why">It knows that word well: from layer 3 on, “garden” is its answer. Look for the sentences with a ball in them. What else do they mention?</p>
+        <p class="why">From layer 3 on, “garden” is its answer. Look for the sentences with a ball in them. What else do they mention?</p>
       </div>
-      <p class="after">In layer 3, the “?” looks at “garden”. By then, “garden” has made its note about the ball. So the answer changes, and stays.
-        To see all the parts at work, open <a href="network.html">See the network</a> later.</p>
+      <p class="after">In layer 3, the average attention from “?” goes most strongly to “garden” (about 37%). By then, “garden” has already stored its
+        note about the ball in its row, and the guess at “?” switches to “garden” and stays there. In layer 4 the answer is still “garden”, even though
+        average attention is highest on “is” — each layer keeps what earlier layers stored and adds to it, so later layers don’t have to gather the same
+        information again. The yellow marks are a clue about where information was read, not proof by themselves. To see all the parts at work, open
+        <a href="network.html">See the network</a> later.</p>
     </div>
     <div class="try">
       <div class="slot"></div>
       <ol id="stages"></ol>
+      <p id="avg-attention" class="hint">Yellow shows the average attention of all 8 heads in this layer.</p>
       <div id="mark-rows" class="row-trace"></div>
       <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/transformer.ts#Layer.process">See the code: one layer</a>
         <a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/recorder.ts#record">See the code: asking early</a></p>
@@ -288,7 +308,8 @@
         <h3>What is the same</h3>
         <ul>
           <li>It turns words into rows of numbers, and only ever predicts what comes next.</li>
-          <li>It is a transformer: layers of attention heads, each followed by <strong>detectors</strong>.</li>
+          <li>A model built from stacked layers like these is called a <strong>transformer</strong>: layers of attention heads, each followed by
+            <strong>detectors</strong>.</li>
           <li>It learned by practicing, one nudge at a time. Nobody wrote down its rules.</li>
           <li>So nobody knows exactly how it finds its answers. Researchers have to look inside and experiment, as you did.</li>
         </ul>
@@ -345,10 +366,10 @@
         <h3>Did you mention these?</h3>
         <ol>
           <li>The model turns each word into a row of numbers, updates those rows through layers, and predicts the next word from the final “?” row. Its answer is just that guess.</li>
-          <li>In layer 1, “garden” looks back and notes that Bill came there.</li>
-          <li>In layer 2, “garden” looks back at the moment Bill got the ball. Now it knows that the ball is there, too.</li>
-          <li>In layer 3, the “?” looks for the place with the ball, and finds “garden”.</li>
-          <li>Nobody programmed this. It came from practicing on 300,000 stories.</li>
+          <li>In layer 1, an attention head matches “garden” strongly with “Bill” and blends Bill’s numbers into garden’s row — a note that Bill came there.</li>
+          <li>In layer 2, another head matches “garden” with the moment Bill got the ball, and adds that the ball is there too.</li>
+          <li>In layer 3, attention from “?” matches “garden”, whose row already carries the ball note, so the next-word chances switch to “garden”.</li>
+          <li>Nobody programmed this path. It came from practicing on 300,000 stories.</li>
         </ol>
         <p>If you had 2, 3 and 4 in any words, you can explain how a language model finds an answer. Not many people can.</p>
         <p>This is the main route, not the whole story. Many other parts help a little, and we don’t know what all of them do.</p>

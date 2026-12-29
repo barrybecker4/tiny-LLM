@@ -142,11 +142,20 @@ function showGardenRows(layer: number): void {
 
 /** Follows the “?” row as layers update it toward next-word chances. */
 function showMarkRows(layer: number): void {
-  find("mark-rows").replaceChildren(
-    make("p", "", "The model’s answer comes from this row at “?”. Watch it change as layers add information."),
-    numberRow("“?” at the start", rowOf(activity.rows[0], mark)),
-    ...(layer > 0 ? [numberRow(`“?” after layer ${layer}`, rowOf(activity.rows[layer * 2], mark))] : []),
-  );
+  const parts: HTMLElement[] = [
+    make("p", "", "The model’s answer comes from this row at “?”. Each layer keeps earlier information and adds to it."),
+  ];
+  if (layer >= 3) {
+    parts.push(
+      numberRow("“?” before layer 3", rowOf(activity.rows[4], mark)),
+      numberRow("“?” after layer 3", rowOf(activity.rows[6], mark)),
+    );
+    if (layer >= 4) parts.push(numberRow("“?” after layer 4", rowOf(activity.rows[8], mark)));
+  } else {
+    parts.push(numberRow("“?” at the start", rowOf(activity.rows[0], mark)));
+    if (layer > 0) parts.push(numberRow(`“?” after layer ${layer}`, rowOf(activity.rows[layer * 2], mark)));
+  }
+  find("mark-rows").replaceChildren(...parts);
 }
 
 function guessAfter(at: number): void {
@@ -179,16 +188,24 @@ function beginning(text: string): string {
   return all.slice(0, 32).join(" ") + (all.length > 32 ? " …" : "");
 }
 
+/** Short role labels for the two heads the lesson examines. These descriptions don’t fit every word. */
+const HEAD_ROLES: { part: HeadPart; role: string }[] = [
+  { part: NOTABLE.whoWentWhere, role: "Layer 1, head 2: who went here?" },
+  { part: COLLECTOR, role: "Layer 2, head 8: who received the ball?" },
+];
+
 /** Shows where one head looks from a word. */
 function lookBack(part: HeadPart, from: number): void {
   const thought: Thought = { words, recording, from, layer: part.layer + 1, head: part.head };
   buildStory(words, (i) => lookBack(part, i));
   drawStory(thought);
-  find("which-head").replaceChildren(...[NOTABLE.whoWentWhere, COLLECTOR].map((each) =>
-    choice(nameOf(each), each === part, () => lookBack(each, from))));
+  find("which-head").replaceChildren(...HEAD_ROLES.map(({ part: each, role }) =>
+    choice(role, each === part, () => lookBack(each, from))));
   const shares = sharesOfHead(thought, part.head);
   const [most] = mostSeen(shares, 1);
-  find("looks-at").textContent = `“${WORDS[words[from]]}” looks most at ${most === from ? "itself" : nameWord(words, most)}: ${percent(shares[most])} of its attention.`;
+  find("looks-at").textContent = `This picture shows which positions received attention. “${WORDS[words[from]]}” matches `
+    + `${most === from ? "itself" : nameWord(words, most)} most strongly: ${percent(shares[most])}. `
+    + "The experiments in the next steps test what information those positions carry.";
   showGardenRows(part.layer + 1);
 }
 
@@ -197,6 +214,7 @@ function showLayer(layer: number): void {
   plainStory(words);
   drawStory(thought);
   drawStages(thought);
+  find("avg-attention").hidden = layer === 0;
   showMarkRows(layer);
 }
 
