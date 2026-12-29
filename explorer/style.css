@@ -1,6 +1,6 @@
 /* Colors carry meaning everywhere: the yellow highlighter is where the model looks, blue is what it answers, red is
-   wrong or damaged, and pink is news on its way to the answer. In the lesson, green is a student's right answer. In the network, green and
-   purple are numbers above and below 0. */
+   wrong or damaged, and pink marks where putting original numbers back restores the original answer. In the lesson, green is a student's
+   right answer. In the network, green and purple are numbers above and below 0. */
 :root {
   color-scheme: light dark;
   --page: light-dark(#ffffff, #17181c);
@@ -192,6 +192,8 @@ main { display: grid; grid-template: "story guesses" auto "heads guesses" 1fr "n
 .key .plus { --color: var(--plus); }
 .key .minus { --color: var(--minus); }
 .key .look { --color: var(--marker); }
+.key .changed::before { background: transparent; border: 2px solid var(--answer); box-sizing: border-box; }
+.swap .word.changed { box-shadow: 0 0 0 2px var(--answer); }
 #network { display: block; width: 100%; min-width: 660px; border-radius: 10px; outline-offset: -3px; }
 #network:focus:not(:focus-visible) { outline: none; }
 #network text { font-size: 13px; fill: var(--ink); pointer-events: none; }
@@ -394,8 +396,18 @@ dd { margin: 0; }
 #moment-status { min-height: 1.5em; margin-top: 8px; }
 #moment { display: block; width: calc(80% + 16px); height: 40px; margin: 0 calc(10% - 8px); accent-color: var(--answer); cursor: pointer; }
 #moment-name { font-size: 21px; }
-#news, #operated { --marker: var(--news); display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px 22px; margin-top: 26px; }
-#news small { font-size: 14px; color: var(--quiet); }
+#change .try { --marker: var(--news); }
+#change .word.changed { box-shadow: 0 0 0 2px var(--answer); }
+#change .word.changed[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--answer), inset 0 0 0 3px var(--answer); }
+#versions, #trace-layers { margin-top: 12px; }
+#swap-answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 22px; margin-top: 16px; }
+#trace-note { margin-top: 12px; min-height: 1.5em; }
+#trace-key { margin-top: 8px; }
+#put-back { margin-top: 22px; }
+#put-back h3 { margin: 0 0 4px; font-size: 17px; }
+#put-back > p { margin: 0 0 10px; color: var(--quiet); font-size: 15px; }
+.put-back-runs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 22px; }
+#operated { --marker: var(--news); display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px 22px; margin-top: 26px; }
 #operated p { margin-top: 0; font-size: 15px; font-weight: 600; }
 .both { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 56px; }
 #chatbots .tell { grid-column: 1 / -1; }

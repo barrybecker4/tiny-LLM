@@ -10,13 +10,13 @@ import { rowOf, watch } from "./activity.ts";
 import { paint, shape } from "./diagram.ts";
 import { COLLECTOR, NOTABLE, type Findings } from "./findings.ts";
 import { guessBars, guessCard } from "./guesses.ts";
-import { carriersAt, swapWord } from "./news.ts";
+import { carriersAt, chancesAfterPutBack, swapWord, type Swap } from "./news.ts";
 import { freshNotes, openNotes, saveNotes, writeUp } from "./notes.ts";
 import { button, find, make, percent } from "./page.ts";
 import { nameOf, switchOff, type HeadPart } from "./parts.ts";
 import { buildStages, drawStages } from "./stages.ts";
-import { buildStory, drawStory, miniStory, sentencesOf } from "./story.ts";
-import { best, mostSeen, sharesOfHead, type Thought } from "./thought.ts";
+import { buildStory, drawStory, sentencesOf } from "./story.ts";
+import { best, inkFor, mostSeen, sharesOfHead, type Thought } from "./thought.ts";
 import { fetchFindings, fetchMilestones, fetchModel, orExplain } from "./trained.ts";
 import { stopWriting, writeInto } from "./writing.ts";
 
@@ -248,22 +248,90 @@ function showLayer(layer: number): void {
   showMarkRows(layer);
 }
 
-/** Sends Ann to the garden instead of Bill, and finds out which word carries the news after each layer. */
+/** Sends Ann to the garden instead of Bill, and traces which word’s row carries that effect after each layer. */
 function followNews(found: boolean): void {
   const at = words.lastIndexOf(BILL);
   const swap = swapWord(model, words, at, ANN);
-  plainStory(swap.words.after)[at].setAttribute("aria-pressed", "true");
-  if (!found) return;
+  if (!found) {
+    showChangedStory(swap, at, 1);
+    return;
+  }
+  const stages = swap.stages.after.map((_, stage) => carriersAt(swap, stage));
+  const gardenAt = swap.words.after.indexOf(GARDEN);
+  find("versions").replaceChildren(
+    choice("Original: Bill went to the garden", false, () => showOriginalStory(swap)),
+    choice("Changed: Ann went to the garden", true, () => showChangedStory(swap, at, 1, stages)),
+  );
+  find("swap-answers").replaceChildren(
+    guessCard("Original story", best(chancesAfter(model, words), 2)),
+    guessCard("Changed story", best(chancesAfter(model, swap.words.after), 2)),
+  );
+  find("trace-layers").replaceChildren(...stages.map((_, stage) =>
+    choice(stage === 0 ? "Before layer 1" : `After layer ${stage}`, stage === 1,
+      () => showChangedStory(swap, at, stage, stages))));
+  find("put-back").replaceChildren(
+    make("h3", "", "Three runs of the put-back test"),
+    make("p", "", "After layer 1, we copy garden’s original 64 numbers into the changed story, then finish."),
+    make("div", "put-back-runs",
+      guessCard("1. Original story", best(chancesAfter(model, words), 2)),
+      guessCard("2. Changed story", best(chancesAfter(model, swap.words.after), 2)),
+      guessCard("3. Changed, with garden’s original numbers after layer 1", best(chancesAfterPutBack(swap, 1, gardenAt), 2))),
+  );
+  showChangedStory(swap, at, 1, stages);
+}
+
+function showOriginalStory(swap: Swap): void {
+  plainStory(words);
+  find("next").hidden = false;
+  find("next").textContent = WORDS[swap.answers.before];
+  find("trace-layers").hidden = true;
+  find("trace-note").hidden = true;
+  find("trace-key").hidden = true;
+  for (const button of find("versions").querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", String(button.textContent?.startsWith("Original")));
+  }
+}
+
+function showChangedStory(swap: Swap, at: number, stage: number, stages?: Float64Array[]): void {
+  const buttons = plainStory(swap.words.after);
+  buttons[at].classList.add("changed");
+  buttons[at].setAttribute("aria-pressed", "true");
   find("next").hidden = false;
   find("next").textContent = WORDS[swap.answers.after];
-  if (find("news").childElementCount > 0) return;
-  find("news").replaceChildren(...swap.stages.after.map((_, stage) => {
-    const carried = carriersAt(swap, stage);
-    const [most] = mostSeen(carried, 1);
-    return make("div", "", make("strong", "", stage === 0 ? "Before layer 1" : `After layer ${stage}`),
-      miniStory(swap.words.after, carried, (i) => (i === at ? "from" : "")),
-      make("small", "", `The news is in ${nameWord(swap.words.after, most)}.`));
-  }));
+  find("trace-layers").hidden = !stages;
+  find("trace-note").hidden = !stages;
+  find("trace-key").hidden = !stages;
+  if (find("versions").childElementCount > 0) {
+    for (const button of find("versions").querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button.textContent?.startsWith("Changed")));
+    }
+  }
+  if (!stages) return;
+  const carried = stages[stage];
+  buttons.forEach((word, i) => {
+    word.style.setProperty("--ink-amount", String(inkFor(carried[i])));
+    word.dataset.share = percent(carried[i]);
+    word.classList.toggle("much", carried[i] >= 0.05);
+    word.classList.toggle("changed", i === at);
+  });
+  find("trace-note").textContent = describeCarriers(swap.words.after, carried, at);
+  for (const [i, button] of find("trace-layers").querySelectorAll("button").entries()) {
+    button.setAttribute("aria-pressed", String(i === stage));
+  }
+}
+
+/** Says which positions restore the original answer when we put their original numbers back. */
+function describeCarriers(numbers: number[], amounts: Float64Array, changedAt: number): string {
+  const carriers = mostSeen(amounts, 2).filter((i) => amounts[i] >= 0.2)
+    .map((i) => `${nameWord(numbers, i)} (${percent(amounts[i])})`);
+  if (carriers.length === 0) {
+    if (amounts[changedAt] < 0.05) {
+      return "The changed name still has its own numbers. Restoring only that position no longer changes the final answer. "
+        + "The effect may be spread across several positions, so substituting just one isn’t enough.";
+    }
+    return "Substituting any single position had little effect here. The effect may be spread across several positions, so substituting just one isn’t enough.";
+  }
+  return `Restoring the original numbers at ${carriers.join(" and ")} brings the chance of the original answer back.`;
 }
 
 /** Shows where a head of layer 3 looks from the question mark, and what happens without each of the two. */

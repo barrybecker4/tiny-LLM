@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Change the story</title>
-<meta name="description" content="Change one name in a story, and follow the news through a tiny language model to its answer.">
+<meta name="description" content="Change one name in a story, and follow the effect of that change through a tiny language model to its answer.">
 <meta name="viewport" content="width=device-width">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23ffc628'/%3E%3Cpath d='M4 11q4-9 8 0' fill='none' stroke='%231b1c20' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
@@ -23,7 +23,7 @@
   </nav>
   <h1>Change the story</h1>
   <p>Change one name, and the answer may change too. The model predicts the next word from the row at the last position it
-    has read — here, “?”. So how does the news get there? Follow it, layer by layer.</p>
+    has read — here, “?”. So how does the effect of that changed name get there? Follow it, layer by layer.</p>
   <div id="asker" class="asker"></div>
 </header>
 
@@ -33,6 +33,10 @@
     <div id="people" role="group" aria-label="Who should it be instead?"></div>
     <div id="story"></div>
     <p id="narration" aria-live="polite"></p>
+    <p class="key">
+      <span class="changed">Blue outline = the name we changed</span>
+      <span class="look">Pink = restoring the original numbers restores the original answer</span>
+    </p>
   </section>
 
   <section class="ladder" aria-labelledby="answers-title">
@@ -42,13 +46,15 @@
 
   <section class="wide" id="journey" aria-labelledby="journey-title">
     <div class="top">
-      <h2 id="journey-title">Which word carries the news?</h2>
-      <button id="play">Follow the news</button>
+      <h2 id="journey-title">Which word carries the effect?</h2>
+      <button id="play">Play through the layers</button>
     </div>
-    <p>To find out, the model reads the changed story, but in one place we put back what it was thinking when it read the original. If its
-      answer goes back too, that place was carrying the news. We try this for every word, after every layer.</p>
+    <p>To find out, the model reads the changed story, but at one position we put back that word’s row of numbers from the original
+      story. Then it finishes the remaining layers. The pink percentage tells how far this put-back moves the chance of the original
+      answer back toward its original value. 0% means it doesn’t help, and 100% means it restores that chance fully (or more). It is
+      not the model’s confidence, and not a simple comparison of which rows changed. We try this for every word, after every layer.</p>
     <div id="journey-stages"></div>
-    <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/explorer/news.ts#carriersAt">See the code: finding the news</a></p>
+    <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/explorer/news.ts#carriersAt">See the code: tracing the changed name</a></p>
   </section>
 
   <section class="notes wide">
