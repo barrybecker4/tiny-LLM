@@ -27,10 +27,12 @@
   <div class="intro">
     <div>
       <h1>Brain surgery</h1>
-      <p><strong>This tab tests what each part of the model is for: switch it off, and see what goes wrong.</strong></p>
+      <p><strong>This tab lets you switch a part off, to see whether the model depends on it.</strong></p>
       <p>An <strong>attention head</strong> gathers information from earlier words. <strong>Detectors</strong> then update each position
         on its own. <strong>Position information</strong> tells the model where in the text a word stands. Seeing where a head looks is only a
         clue to what it does.</p>
+      <p>Switching off a head stops it from adding anything to the model’s rows of numbers. Switching off “Position” removes position information.
+        This doesn’t retrain the model, and you can turn every part back on. “Brain surgery” is only a nickname: the model is a program, not a brain.</p>
     </div>
     <div class="try-this">
       <h2>Try this with the example story</h2>
@@ -50,8 +52,10 @@
       <h2 id="board-title">Click a part to switch it off</h2>
       <button id="restore">Switch everything on</button>
     </div>
-    <p>The three bars show how many answers are still right without that part: first for “Where is Ann?”, then “Who has
-      the ball?”, then “Where is the ball?”. A <strong class="damage">red</strong> bar has lost more than 5 points.</p>
+    <p>Each card shows the effect of switching off only that part. Its three bars show how many answers are still right, one for each kind of question:</p>
+    <ul id="bars-legend"></ul>
+    <p><strong class="damage">Red</strong>: accuracy dropped by more than 5 percentage points, for example from 97% to 90%.</p>
+    <p id="card-values" role="status"></p>
     <div id="parts"></div>
     <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/explorer/parts.ts#switchOff">See the code: switching off a part</a></p>
     <p id="stale" hidden>There are no findings for this model yet. To measure them, run: npm run experiments</p>
@@ -62,7 +66,7 @@
     <div id="answers"></div>
     <p id="verdict" aria-live="polite"></p>
     <h2>Right answers on many stories</h2>
-    <p>These percentages are shares of right answers, not chances.</p>
+    <p id="scores-explained">These percentages are shares of right answers, not chances.</p>
     <div id="scores"></div>
     <p id="measured" class="hint" role="status"></p>
   </section>

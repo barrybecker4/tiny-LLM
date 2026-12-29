@@ -179,6 +179,7 @@ test("the lesson tells the truth about its story", { skip: noModel }, () => {
     ...looks(last, part), answer: answer(switchOff(model, [part]), STORY, QUESTION),
   }));
   assert.ok(onlyLooks.most === place("garden") && secondStep.most === place("garden") && onlyLooks.share > secondStep.share);
+  assert.ok(read("explorer/surgery.ts").includes(`it is ${Math.round(onlyLooks.share * 100)}% for the example story`));
   assert.equal(onlyLooks.answer, "garden");
   assert.equal(secondStep.answer, "kitchen");
 });

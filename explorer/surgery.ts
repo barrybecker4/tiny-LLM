@@ -5,16 +5,13 @@ import { QUESTION_KINDS, writeStory, type QuestionKind } from "../model/stories.
 import type { Transformer } from "../model/transformer.ts";
 import { answer, chancesAfter } from "../model/writer.ts";
 import { buildAsker, type Asked } from "./asker.ts";
-import { NOTABLE, type Findings, type PerKind } from "./findings.ts";
+import { KIND_NAMES, NOTABLE, type Findings, type PerKind } from "./findings.ts";
 import { guessCard, guessKey } from "./guesses.ts";
-import { button, find, finding, make, percent } from "./page.ts";
+import { button, find, finding, labelOf, make, percent } from "./page.ts";
 import { nameOf, partsOf, switchOff, type Part } from "./parts.ts";
-import { best } from "./thought.ts";
+import { best, type Guess } from "./thought.ts";
 import { fetchFindings, fetchModel, orExplain } from "./trained.ts";
 
-const EXAMPLES: PerKind<string> = {
-  "where is person": "Where is Ann?", "who has thing": "Who has the ball?", "where is thing": "Where is the ball?",
-};
 /** A loss smaller than this could be luck. */
 const DAMAGE = 0.05;
 const TEST_STORIES = 300;
@@ -39,8 +36,27 @@ function makeTile(part: Part, i: number): HTMLButtonElement {
     bar.style.setProperty("--share", String(right[kind]));
     return bar;
   })));
-  tile.title = `${nameOf(part)} off: ${QUESTION_KINDS.map((kind) => `${EXAMPLES[kind]} ${percent(right[kind])}`).join(", ")}`;
+  tile.ariaLabel = `${nameOf(part)}. Without it: ${QUESTION_KINDS.map((kind) => `${KIND_NAMES[kind]} ${percent(right[kind])}`).join(", ")}`;
+  for (const event of ["pointerenter", "focus", "click"]) tile.addEventListener(event, () => showValues(part, right));
   return tile;
+}
+
+/** Writes the exact numbers of one card below the legend. This works with a mouse, a keyboard, and a finger. */
+function showValues(part: Part, right: PerKind): void {
+  const { whole } = findings!.surgery;
+  find("card-values").replaceChildren(make("strong", "", `Without ${nameOf(part).toLowerCase()}: `),
+    ...QUESTION_KINDS.flatMap((kind) => [make("span", isDamaged(kind, right[kind]) ? "damage" : "", `${KIND_NAMES[kind]} ${change(whole[kind], right[kind])}`), " "]));
+}
+
+function change(before: number, after: number): string {
+  return `${percent(before)} → ${percent(after)}`;
+}
+
+/** Shows which of the three bars belongs to which kind of question. */
+function drawLegend(): void {
+  find("bars-legend").append(...QUESTION_KINDS.map((shown) =>
+    make("li", "", make("span", "bars", ...QUESTION_KINDS.map((kind) => make("i", kind === shown ? "shown" : ""))), KIND_NAMES[shown])));
+  find("card-values").textContent = "Point at a card, tap it, or move to it with the Tab key to see its exact percentages.";
 }
 
 function isDamaged(kind: QuestionKind, share: number): boolean {
@@ -66,12 +82,13 @@ function operate(): void {
 function drawAnswers(): void {
   find("answers").hidden = find("verdict").hidden = !asked;
   if (!asked) return;
-  const { words } = asked;
+  const { words, truth } = asked;
+  const name = ({ word }: Guess) => `“${labelOf(word)}”, which is ${"answer" in truth && word === truth.answer ? "right" : "wrong"}`;
   const [before, after] = [model, patient].map((each) => best(chancesAfter(each, words)));
   find("answers").replaceChildren(guessCard("Every part working", before), ...(off.size > 0 ? [guessCard("After your surgery", after)] : []), guessKey(before.length));
-  find("verdict").textContent = off.size === 0 ? "Switch off a part to see if the answer survives."
-    : before[0].word === after[0].word ? "The answer to your question survives. But that is only one story."
-      : `The answer changes from “${before[0].word}” to “${after[0].word}”.`;
+  find("verdict").textContent = off.size === 0 ? `The answer is ${name(before[0])}. Switch off a part to see if this changes.`
+    : before[0].word === after[0].word ? `The answer is still ${name(after[0])}. But that is only one story.`
+      : `The answer was ${name(before[0])}. Now it is ${name(after[0])}.`;
 }
 
 /** Shows how many answers are right now. One missing part was measured before. Other combinations we test here and now. */
@@ -79,7 +96,7 @@ async function score(): Promise<void> {
   if (off.size < 2 && findings) {
     const { whole, parts, stories } = findings.surgery;
     drawScores(off.size === 0 ? whole : parts[[...off][0]].right);
-    find("measured").textContent = `Measured on ${stories.toLocaleString("en-US")} test stories.`;
+    find("measured").textContent = `Measured on ${stories.toLocaleString("en-US")} test stories, just like the cards.`;
     return;
   }
   const tested = patient;
@@ -92,22 +109,25 @@ async function score(): Promise<void> {
     if (answer(tested, text, question) === truth) right[kind]++;
     if (i % 10 !== 9) continue;
     drawScores(Object.fromEntries(QUESTION_KINDS.map((kind) => [kind, right[kind] / Math.max(1, total[kind])])) as PerKind);
-    find("measured").textContent = i + 1 < TEST_STORIES ? `Testing: ${i + 1} of ${TEST_STORIES} stories…` : `Measured just now, on ${TEST_STORIES} test stories.`;
+    find("measured").textContent = i + 1 < TEST_STORIES ? `Testing: ${i + 1} of ${TEST_STORIES} stories…` : `Measured just now. For combinations, we use only ${TEST_STORIES} test stories, so that the results appear faster. The cards still show what happens without a single part.`;
     await new Promise((resolve) => setTimeout(resolve, 0)); // Gives the browser a moment to draw.
     if (patient !== tested) return; // Another surgery has started.
   }
 }
 
 function drawScores(now: PerKind): void {
+  find("scores-explained").textContent = "These percentages are shares of right answers, not chances."
+    + (off.size > 0 && findings ? ` They show the accuracy with every part working → the accuracy now.` : "");
   find("scores").replaceChildren(...QUESTION_KINDS.map((kind) => {
     const bar = make("i");
     bar.style.setProperty("--chance", String(now[kind]));
-    return make("span", isDamaged(kind, now[kind]) ? "guess damaged" : "guess", make("span", "", EXAMPLES[kind]), make("span", "", bar), make("span", "", percent(now[kind])));
+    const share = off.size > 0 && findings ? change(findings.surgery.whole[kind], now[kind]) : percent(now[kind]);
+    return make("span", isDamaged(kind, now[kind]) ? "guess damaged" : "guess", make("span", "", KIND_NAMES[kind]), make("span", "", bar), make("span", "", share));
   }));
 }
 
 /** The conclusions are ours, but every number comes from the measurements. */
-function drawFindings({ surgery: { whole, parts: measured, gentle } }: Findings): void {
+function drawFindings({ surgery: { whole, parts: measured, gentle, stories } }: Findings): void {
   const without = (part: Part) => measured.find((each) => nameOf(each.part) === nameOf(part))!;
   const tryIt = (part: Part) => button(`Switch off ${nameOf(part).toLowerCase()}`, () => {
     off.clear();
@@ -120,23 +140,24 @@ function drawFindings({ surgery: { whole, parts: measured, gentle } }: Findings)
   const [went, step, looks, misled] = [whoWentWhere, secondStep, onlyLooks, misleading].map(without);
   find("found").append(
     finding("One head notes who went where", `In “Bill went to the garden”, the word “garden” uses this head to look back at `
-      + `“Bill”. Without it, “Where is Ann?” falls from ${percent(whole[person])} to ${percent(went.right[person])}, and “Where `
-      + `is the ball?” to ${percent(went.right[thing])}. “Who has the ball?” only falls to ${percent(went.right[holder])}, `
+      + `“Bill”. Without it, “${KIND_NAMES[person]}” falls from ${percent(whole[person])} to ${percent(went.right[person])}, and `
+      + `“${KIND_NAMES[thing]}” to ${percent(went.right[thing])}. “${KIND_NAMES[holder]}” only falls to ${percent(went.right[holder])}, `
       + `because places don’t matter for that.`, tryIt(whoWentWhere)),
-    finding("One head only matters for the hardest question", `Finding the ball takes two steps: who has it, and where that `
-      + `person is. Without this head, “Where is the ball?” falls from ${percent(whole[thing])} to ${percent(step.right[thing])}. `
+    finding("One head only matters for the hardest question", `Finding an object takes two steps: who has it, and where that `
+      + `person is. Without this head, “${KIND_NAMES[thing]}” falls from ${percent(whole[thing])} to ${percent(step.right[thing])}. `
       + `The questions that take one step hardly change.`, tryIt(secondStep)),
-    finding("Looking is not proof", `This head seems to do all the work. The final “?” spends ${percent(looks.looksAtAnswer)} of `
-      + `this head’s attention on the right answer, more than in any other head. But switch it off, and hardly anything happens: `
-      + `“Where is the ball?” goes from ${percent(whole[thing])} to ${percent(looks.right[thing])}.`, tryIt(onlyLooks)),
-    finding("Even surgery can fool you", `Without this head, “Who has the ball?” falls to ${percent(misled.right[holder])}. So is `
-      + `that its job? We tried a gentler way: the head still adds numbers, but always the same ones, whatever the story. Now “Who has the `
-      + `ball?” is back at ${percent(gentle.misleading[holder])}, and it is “Where is the ball?” that falls, to `
+    finding("Looking is not proof", `This head seems to do all the work. On average across our ${stories.toLocaleString("en-US")} test stories, `
+      + `the final “?” spends ${percent(looks.looksAtAnswer)} of this head’s attention on the right answer, more than in any other head. In a single story it can `
+      + `be more: it is 96% for the example story on “Follow a thought”. But switch it off, and hardly anything happens: `
+      + `“${KIND_NAMES[thing]}” goes from ${percent(whole[thing])} to ${percent(looks.right[thing])}.`, tryIt(onlyLooks)),
+    finding("Even surgery can fool you", `Without this head, “${KIND_NAMES[holder]}” falls to ${percent(misled.right[holder])}. So is `
+      + `that its job? We also tried something else. Instead of removing this head’s contribution, we made it contribute the same average list of `
+      + `numbers for every story. Now “${KIND_NAMES[holder]}” is back at ${percent(gentle.misleading[holder])}, and it is “${KIND_NAMES[thing]}” that falls, to `
       + `${percent(gentle.misleading[thing])}. The head clearly matters, but `
       + "we can’t say yet what it is for. The other three findings hold both ways.", tryIt(misleading)),
   );
   find("spare").textContent = `The model can do without most of its parts, one at a time: ${spare} of the ${measured.length} can `
-      + `be missing without costing more than 5 points on any question.`;
+      + `be missing without lowering the accuracy by more than 5 percentage points on any question.`;
 }
 
 function buildBoard({ shape }: Transformer): void {
@@ -148,6 +169,9 @@ function buildBoard({ shape }: Transformer): void {
 find("restore").addEventListener("click", () => { off.clear(); operate(); });
 find("lab").hidden = false;
 buildBoard(model);
-if (findings) drawFindings(findings);
+if (findings) {
+  drawLegend();
+  drawFindings(findings);
+}
 buildAsker((heard) => { asked = heard; drawAnswers(); }, true);
 operate();
