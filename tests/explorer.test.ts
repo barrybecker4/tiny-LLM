@@ -95,7 +95,7 @@ test("the browser gets everything the page needs, and nothing else", () => {
   };
   visit("/explorer/index.html"); // This page links to all the others.
   assert.ok(visited.has("/model/transformer.ts") && visited.has("/explorer/style.css"));
-  for (const page of ["learn", "surgery", "swap"]) assert.ok(visited.has(`/explorer/${page}.html`) && visited.has(`/explorer/${page}.ts`));
+  for (const page of ["network", "learn", "surgery", "swap"]) assert.ok(visited.has(`/explorer/${page}.html`) && visited.has(`/explorer/${page}.ts`));
   for (const path of ["/package.json", "/.git/config", "/model/../package.json", "/trained/missing.json"]) {
     assert.equal(fileFor(path), undefined, path);
   }

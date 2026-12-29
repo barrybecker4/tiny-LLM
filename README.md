@@ -92,10 +92,22 @@ That is no lucky example. Here is how often the right answer is already on top, 
 After two layers, the model nearly always knows where people are and who has what. Finding a thing takes both, so that has
 to wait for the third layer. Before that, it does barely better than the best lazy shortcut.
 
+## See the network
+
+The page "See the network" draws the whole model, from the word that goes in at the bottom to the scores that come out at
+the top. It lights up with your story. Click any word to see its path:
+
+- **Its row of 64 numbers** is everything the model knows at that word. You can watch the numbers change after every step.
+- **The heads** each name the word they look at most. The busier a head is, the stronger its color.
+- **The detectors** are the classic "neurons". You see which ones fire.
+
+With about 110,000 weights, drawing every connection would give you a gray blur. So the big picture only shows the strongest
+ones. Click a head, a detector or a next word to see all of its connections, and every one of its weights.
+
 ## Experiment on it
 
 Seeing where a model looks is a clue to how it thinks. To test a clue, you have to change something and see what
-happens. The other three pages of `npm run explore` let you do that. Each one also shows what we found on many stories,
+happens. The last three pages of `npm run explore` let you do that. Each one also shows what we found on many stories,
 because a single example may be luck.
 
 **Watch it learn.** Drag a slider to bring back the model as it was at any moment during training. It learns in stages:
@@ -159,7 +171,7 @@ npm run learning      # see how a nudge shrinks a mistake, and watch a very simp
 npm run transformer   # meet the untrained model, see attention at work, and watch it memorize ten stories
 npm run score         # see how the trained model learned, what it scores, and what it gets wrong
 npm run ask "Ann took the ball to the kitchen. Ann gave the ball to Bill. Where is the ball?"
-npm run explore       # watch the trained model think, and experiment on it, in your browser
+npm run explore       # watch the trained model think, see its network, and experiment on it, in your browser
 npm run train         # train the model again from nothing, which takes about 50 minutes on 4 cores
 npm run train more    # keep training the saved model, with 100,000 more stories
 npm run train 5000    # a quick try-out, saved separately. This is too little practice to answer well
@@ -192,10 +204,11 @@ Everything that counts toward the 1,000 lines is in `model/`, which uses no libr
 The `trained/` folder holds the trained model, with snapshots from along the way that show how it learned.
 It also holds `findings.json`, with what the experiments found.
 
-The `explorer/` folder has the web pages. Each page has a program of its own: `main.ts`, `learn.ts`, `surgery.ts` and
-`swap.ts`. The ideas behind them are in small files that don't draw anything:
+The `explorer/` folder has the web pages. Each page has a program of its own: `main.ts`, `network.ts`, `learn.ts`,
+`surgery.ts` and `swap.ts`. The ideas behind them are in small files that don't draw anything:
 
 - `thought.ts` picks the numbers for one moment out of a recording.
+- `activity.ts` works out what every head, detector and connection does at one word.
 - `grammar.ts` judges the sentences that the model writes.
 - `parts.ts` switches parts of the model off.
 - `news.ts` changes a name and finds out which words carry the news.

@@ -1,5 +1,5 @@
 /* Colors carry meaning everywhere: the yellow highlighter is where the model looks, blue is what it answers, red is
-   wrong or damaged, and pink is news on its way to the answer. */
+   wrong or damaged, and pink is news on its way to the answer. In the network, green and purple are numbers above and below 0. */
 :root {
   color-scheme: light dark;
   --page: light-dark(#ffffff, #17181c);
@@ -13,6 +13,8 @@
   --on-answer: light-dark(#ffffff, #10131c);
   --wrong: light-dark(#b3261e, #ff9d94);
   --news: light-dark(#ff86b8, #b83a74);
+  --plus: light-dark(#0b7a4b, #2e9e6b);
+  --minus: light-dark(#8a3ffc, #b07cff);
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -175,6 +177,63 @@ main { display: grid; grid-template: "story guesses" auto "heads guesses" 1fr "n
 .swap .share { background: color-mix(in oklab, var(--news) calc(var(--share) * 100%), var(--page)); }
 .swap .share.dark { color: var(--ink); }
 
+/* See the network */
+.network { grid-template: "wiring story" auto "wiring detail" 1fr "notes notes" auto / minmax(0, 1.75fr) minmax(0, 1fr); gap: 26px 40px; }
+.wiring { grid-area: wiring; }
+.detail { grid-area: detail; align-self: start; position: sticky; top: 20px; }
+.network .picture h2 { padding-top: 7px; }
+.key { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 4px 0 12px; font-size: 14px; }
+.key [class]::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; background: var(--color); }
+.key .plus { --color: var(--plus); }
+.key .minus { --color: var(--minus); }
+.key .look { --color: var(--marker); }
+#network { display: block; width: 100%; min-width: 660px; border-radius: 10px; outline-offset: -3px; }
+#network:focus:not(:focus-visible) { outline: none; }
+#network text { font-size: 13px; fill: var(--ink); pointer-events: none; }
+#network .side { text-anchor: end; fill: var(--quiet); }
+#network .layer-name { font-weight: 700; font-size: 15px; }
+#network .band { fill: color-mix(in srgb, var(--ink) 4%, transparent); }
+#network .straight { stroke: var(--line); stroke-width: 1; fill: none; }
+#network .plus:is(text) { text-anchor: middle; font-size: 16px; }
+.lines path { fill: none; }
+.lines .plus { stroke: var(--plus); }
+.lines .minus { stroke: var(--minus); }
+.lines .asks { stroke: var(--quiet); }
+.cell { stroke: var(--line); stroke-width: .6; }
+#network .cell { paint-order: stroke; }
+#network .detector { stroke: var(--quiet); stroke-width: .8; cursor: pointer; }
+#network .head, #network .next-word { cursor: pointer; }
+#network .head rect { fill: color-mix(in srgb, var(--marker) calc(var(--strength) * 70%), var(--page)); stroke: var(--quiet); stroke-width: .8; }
+#network .head text { text-anchor: middle; }
+#network .head .target { font-weight: 700; }
+#network .next-word circle { fill: color-mix(in srgb, var(--answer) calc(var(--chance) * 100%), var(--page)); stroke: var(--quiet); stroke-width: .8; }
+#network .chosen:is(circle), #network .chosen :is(rect, circle) { stroke: var(--ink); stroke-width: 2.5; }
+#network .chosen-word { fill: var(--page); stroke: var(--answer); stroke-width: 3; }
+#network .chosen-text { text-anchor: middle; font-size: 18px; }
+#network .final { fill: var(--answer); font-weight: 700; }
+#tip { position: fixed; z-index: 1; padding: 3px 9px; font-size: 14px; border-radius: 6px; background: var(--ink); color: var(--page); pointer-events: none; }
+#tip:empty { display: none; }
+.network .word { margin-top: 20px; padding: 2px 4px; font-size: 18px; }
+.network .word::before { font-size: 12px; line-height: 15px; }
+.network #next { display: none; }
+.network #narration { margin-top: 12px; font-size: 14px; color: var(--quiet); }
+#story[data-kind="detector"] { --marker: color-mix(in srgb, var(--plus) 50%, transparent); }
+#story[data-kind="word"] { --marker: color-mix(in srgb, var(--answer) 45%, transparent); }
+#detail > p:first-child { margin-top: 6px; }
+.detail h3 { margin: 16px 0 0; font-size: 16px; }
+.detail .hint { margin-top: 12px; }
+.weights { margin: 8px 0 0; font-size: 14px; }
+.weights svg { display: block; width: 100%; margin-top: 3px; }
+.weights .plus { fill: var(--plus); }
+.weights .minus { fill: var(--minus); }
+.weights .zero { stroke: var(--quiet); stroke-width: .7; }
+.weights .cell { stroke: none; }
+.counts { width: 100%; margin-top: 12px; border-collapse: collapse; }
+.counts th { text-align: left; font-weight: 400; }
+.counts td { text-align: right; font-variant-numeric: tabular-nums; }
+.counts :is(th, td) { padding: 5px 0; border-bottom: 1px solid var(--line); }
+.counts tr:last-child > * { font-weight: 700; border: 0; }
+
 /* The heads, each with a small copy of the story */
 .heads p, .notes dd { max-width: 75ch; }
 .heads p { margin-top: 6px; }
@@ -201,6 +260,8 @@ dd { margin: 0; }
   main { grid-template: "story" "guesses" "heads" "notes" / minmax(0, 1fr); }
   .learn, .surgery { grid-template: none; }
   .swap { grid-template: "story" "guesses" "journey" "notes" / minmax(0, 1fr); }
+  .network { grid-template: "story" "wiring" "detail" "notes" / minmax(0, 1fr); }
+  .detail { position: static; }
 }
 @media (max-width: 600px) {
   .word, #next { font-size: 18px; }

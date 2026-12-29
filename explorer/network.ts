@@ -1,0 +1,186 @@
+// See the network: draws the whole model, and lights it up with your story.
+
+import type { Grid } from "../model/grid.ts";
+import { WORDS } from "../model/words.ts";
+import { blockOf, flowInto, rowOf, watch, type Activity, type Unit } from "./activity.ts";
+import { buildAsker, type Asked } from "./asker.ts";
+import { Diagram } from "./diagram.ts";
+import { explainOnHover, find, make, percent } from "./page.ts";
+import { buildStory } from "./story.ts";
+import { inkFor, mostSeen } from "./thought.ts";
+import { fetchModel, orExplain } from "./trained.ts";
+import { signed, weightBars, weightMap } from "./weights.ts";
+
+const drawing = document.querySelector<SVGSVGElement>("#network")!;
+const model = await orExplain(fetchModel());
+let activity: Activity;
+let diagram: Diagram | undefined;
+/** The position of the word whose path we see. */
+let at = 0;
+let chosen: Unit | undefined;
+
+function read(asked?: Asked): void {
+  find("lab").hidden = !asked;
+  if (!asked) return;
+  activity = watch(model, asked.words);
+  diagram ??= new Diagram(drawing, activity);
+  buildStory(asked.words, (position) => { at = position; draw(); });
+  at = asked.words.length - 1;
+  draw();
+}
+
+function choose(unit?: Unit): void {
+  chosen = unit;
+  draw();
+}
+
+function draw(): void {
+  diagram!.draw(activity, at, chosen);
+  find("network-title").textContent = `What happens at “${wordAt(at)}”`;
+  find("whole").hidden = !chosen;
+  if (!chosen) drawOverview();
+  else if (chosen.kind === "head") drawHead(chosen);
+  else if (chosen.kind === "detector") drawDetector(chosen);
+  else drawNextWord(chosen);
+}
+
+/** Highlights each word of the story by an amount from 0 to 1. */
+function highlight(kind: Unit["kind"] | "", note: string, amounts: number[], label: (i: number) => string): void {
+  find("story").dataset.kind = kind;
+  find("narration").textContent = note;
+  document.querySelectorAll<HTMLElement>("#story .word").forEach((word, i) => {
+    word.style.setProperty("--ink-amount", String(inkFor(amounts[i])));
+    word.dataset.share = label(i);
+    word.classList.toggle("much", amounts[i] >= 0.05);
+    word.classList.toggle("later", i > at && kind === "head");
+    word.setAttribute("aria-pressed", String(i === at));
+  });
+}
+
+function drawOverview(): void {
+  const note = `You see the path of “${wordAt(at)}”. Every word has a path of its own, through the same network.`;
+  highlight("", note, activity.words.map(() => 0), () => "");
+  const count = (grids: Grid[]) => grids.reduce((total, { values }) => total + values.length, 0);
+  const { heads, detectors, layers } = model.shape;
+  const rows: [string, number][] = [
+    [`A row for each of ${WORDS.length} words`, count([model.meanings])],
+    [`A row for each of ${model.positions.rows} positions`, count([model.positions])],
+    [`${layers * heads} heads`, count(model.layers.flatMap(({ heads, combine }) => [...heads.flatMap((head) => head.grids), combine]))],
+    [`${layers * detectors} detectors`, count(model.layers.flatMap((layer) => [layer.detect, layer.eagerness, layer.respond]))],
+    ["The scores for the next word", count([model.toScores])],
+    ["Together", count(model.grids)],
+  ];
+  const table = make("table", "counts", make("tbody", "", ...rows.map(([name, weights]) => {
+    const heading = make("th", "", name);
+    heading.scope = "row";
+    return make("tr", "", heading, make("td", "", weights.toLocaleString("en-US")));
+  })));
+  show("Click any part to look inside", make("p", "", "Pick a head, a detector, or a word at the top. You’ll see all of its "
+    + "connections, and the weights behind them. Weights are the numbers that training adjusted:"), table);
+}
+
+function drawHead({ layer, index }: Unit): void {
+  const { heads, combine } = model.layers[layer];
+  const all = rowOf(activity.layers[layer].attention[index], at);
+  const [most] = mostSeen(all, 1);
+  const fade = model.shape.fades[index % model.shape.fades.length];
+  const note = `Highlighted: where this head looks from “${wordAt(at)}”.`;
+  highlight("head", note, [...all], (i) => (i <= at ? percent(all[i]) : ""));
+  const parts: [string, Grid, "rows" | "columns"][] = [
+    ["What it looks for (query)", heads[index].toQuery, "rows"],
+    ["What a word offers (key)", heads[index].toKey, "rows"],
+    ["What it takes from that word (value)", heads[index].toValue, "rows"],
+    ["What it adds to the row", blockOf(model, combine, index), "columns"],
+  ];
+  const total = parts.reduce((sum, [, { values }]) => sum + values.length, 0);
+  show(`Layer ${layer + 1}, head ${index + 1}`,
+    make("p", "", `It looks most at ${most === at ? "the word itself" : `“${wordAt(most)}”`} (${percent(all[most])}), and adds `
+      + "what it finds there to the row. " + (fade === 0 ? "It sees the whole story equally well." : "We built it to favor recent words.")),
+    make("h3", "", `Its ${total.toLocaleString("en-US")} weights`),
+    ...parts.map(([title, grid, across]) => weightMap(title, grid, across)),
+    make("p", "hint", "Each column belongs to one of the 64 numbers, in the same order as in the network. The weights stay "
+      + "the same for every story."));
+}
+
+function drawDetector(unit: Unit): void {
+  const { layer, index } = unit;
+  const { detect, eagerness, respond } = model.layers[layer];
+  const firing = activity.words.map((_, i) => rowOf(activity.layers[layer].firing, i)[index]);
+  const strongest = Math.max(...firing);
+  const note = strongest > 0 ? "Highlighted: the words where this detector fires, and how strongly."
+    : "This detector stays silent for the whole story.";
+  highlight("detector", note, firing.map((strength) => strength / (strongest || 1)), (i) => (firing[i] > 0 ? firing[i].toFixed(1) : ""));
+  const sum = flowInto(activity, at, unit).reduce((total, amount) => total + amount);
+  const start = eagerness.values[index];
+  const total = `The 64 numbers times their weights add up to ${signed(sum)}. Its starting point `
+    + `${start < 0 ? "takes away" : "adds"} ${Math.abs(start).toFixed(2)}, which makes ${signed(sum + start)}.`;
+  show(`Layer ${layer + 1}, detector ${index + 1}`,
+    make("p", "", total, firing[at] > 0 ? " That is above 0, so it fires." : " That is not above 0, so it stays silent and adds nothing."),
+    make("h3", "", `Its ${detect.rows + 1 + respond.columns} weights`),
+    weightBars("What it listens to", columnOf(detect, index)),
+    weightBars("What it adds to the row when it fires", rowOf(respond, index)),
+    make("p", "hint", "Each bar belongs to one of the 64 numbers, in the same order as in the network. The last weight is the "
+      + "starting point."));
+}
+
+function drawNextWord({ index }: Unit): void {
+  const word = `“${WORDS[index]}”`;
+  const chances = activity.words.map((_, i) => rowOf(activity.peeks.at(-1)!, i)[index]);
+  const scores = rowOf(activity.scores, at);
+  const rank = scores.filter((score) => score > scores[index]).length + 1;
+  const note = `Highlighted: how likely the model thinks it is that ${word} comes right after each word.`;
+  highlight("word", note, chances, (i) => percent(chances[i]));
+  show(`Next word: ${word}`,
+    make("p", "", `The 64 numbers times their weights add up to a score of ${signed(scores[index])}. That is number ${rank} of `
+      + `${scores.length}, and gives it a chance of ${percent(chances[at])}.`),
+    make("h3", "", `Its ${model.toScores.rows} weights`),
+    weightBars("What speaks for this word, and what against it", columnOf(model.toScores, index)),
+    make("p", "hint", "Each bar belongs to one of the 64 numbers, in the same order as in the network."));
+}
+
+function show(title: string, ...contents: Node[]): void {
+  find("detail-title").textContent = title;
+  find("detail").replaceChildren(...contents);
+}
+
+function columnOf(grid: Grid, column: number): Float64Array {
+  return Float64Array.from({ length: grid.rows }, (_, row) => rowOf(grid, row)[column]);
+}
+
+function wordAt(position: number): string {
+  return WORDS[activity.words[position]];
+}
+
+/** What a part of the picture is, for the note next to the mouse. */
+function nameAt(event: MouseEvent): string | undefined {
+  const target = diagram?.find(event);
+  if (!target) return undefined;
+  const { row, unit, index } = target;
+  if (row !== undefined) {
+    const value = rowOf(activity.rows[row], at)[index];
+    const change = row === 0 ? "" : ` (${signed(rowOf(activity.rows[row - 1], at)[index])} before)`;
+    return `Number ${index + 1}: ${signed(value)}${change}`;
+  }
+  if (unit!.kind === "word") return `“${WORDS[index]}”: ${percent(rowOf(activity.peeks.at(-1)!, at)[index])}`;
+  if (unit!.kind === "head") return `Layer ${unit!.layer + 1}, head ${index + 1}`;
+  const strength = rowOf(activity.layers[unit!.layer].firing, at)[index];
+  return `Detector ${index + 1}: ${strength > 0 ? `fires, ${strength.toFixed(2)}` : "silent"}`;
+}
+
+const isSame = (a: Unit, b?: Unit) => a.kind === b?.kind && a.layer === b.layer && a.index === b.index;
+drawing.addEventListener("click", (event) => {
+  const unit = diagram?.find(event)?.unit;
+  if (unit) choose(isSame(unit, chosen) ? undefined : unit);
+});
+drawing.addEventListener("keydown", (event) => {
+  const moves: Record<string, [across: number, up: number]> = {
+    ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1],
+  };
+  if (event.key === "Escape") return choose();
+  if (!(event.key in moves) || event.metaKey || event.ctrlKey || event.altKey) return;
+  event.preventDefault();
+  choose(chosen ? diagram!.step(chosen, ...moves[event.key]) : { kind: "head", layer: 0, index: 0 });
+});
+find("whole").addEventListener("click", () => choose());
+explainOnHover(drawing, nameAt);
+buildAsker(read, false);

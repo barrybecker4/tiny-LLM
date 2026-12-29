@@ -35,3 +35,18 @@ export function percent(share: number): string {
 export function finding(title: string, text: string, ...more: Node[]): HTMLElement {
   return make("div", "", make("h3", "", title), make("p", "", text), ...more);
 }
+
+const tip = make("div");
+tip.id = "tip";
+
+/** Shows a note next to the mouse while it is over a drawing. No text means no note. */
+export function explainOnHover(drawing: Element, textAt: (event: MouseEvent) => string | undefined): void {
+  drawing.addEventListener("pointermove", (event) => {
+    const { clientX, clientY } = event as PointerEvent;
+    tip.textContent = textAt(event as PointerEvent) ?? "";
+    document.body.append(tip);
+    tip.style.left = `${Math.max(8, Math.min(clientX + 14, document.documentElement.clientWidth - tip.offsetWidth - 8))}px`;
+    tip.style.top = `${clientY - tip.offsetHeight - 10}px`;
+  });
+  drawing.addEventListener("pointerleave", () => tip.remove());
+}
