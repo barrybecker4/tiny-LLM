@@ -69,6 +69,12 @@ test("the lesson takes about 30 minutes, and every question in it has one right 
   }
 });
 
+test("the lesson says what a click on the story does, wherever its words can be clicked", () => {
+  const steps = read("explorer/lesson.html").split('<section class="step"').slice(1);
+  const clickable = steps.filter((step) => /class="slot" data-clicks="Click any word[^"]+"/.test(step)).map((step) => step.match(/id="([^"]+)"/)![1]);
+  assert.deepEqual(clickable, ["numbers", "next-word", "look-back"]);
+});
+
 test("every feature that students match to a model fits one of the choices, and has a reason", () => {
   const features = [...read("explorer/lesson.html").matchAll(/<li data-fits="(\w+)"><strong>.+?<\/strong>\s*<p>.+?<\/p><\/li>/gs)].map(([, fits]) => fits);
   assert.deepEqual([...new Set(features)].sort(), ["both", "large", "tiny"]);

@@ -60,8 +60,16 @@ function plainStory(numbers: number[], withQuestion = true, choose: (i: number) 
   find("next").hidden = true;
   const buttons = [...document.querySelectorAll<HTMLButtonElement>("#story .word")];
   if (choose.length === 0) for (const word of buttons) word.disabled = true; // There is nothing to click.
+  tellClicks(choose.length > 0);
   if (!withQuestion) buttons.at(-1)!.parentElement!.hidden = true; // The words of the story can't see the question yet.
   return buttons;
+}
+
+/** Says above the story what a click on a word does, if it does anything. */
+function tellClicks(clickable: boolean): void {
+  const hint = find("story-hint");
+  hint.hidden = !clickable;
+  hint.textContent = hint.parentElement!.dataset.clicks ?? "";
 }
 
 /** Shows how the rows of two words start out. Clicking another word replaces the older of the two. */
@@ -226,6 +234,7 @@ const HEAD_ROLES: { part: HeadPart; role: string }[] = [
 function lookBack(part: HeadPart, from: number): void {
   const thought: Thought = { words, recording, from, layer: part.layer + 1, head: part.head };
   buildStory(words, (i) => lookBack(part, i));
+  tellClicks(true);
   drawStory(thought);
   find("which-head").replaceChildren(...HEAD_ROLES.map(({ part: each, role }) =>
     choice(role, each === part, () => lookBack(each, from))));
@@ -424,7 +433,7 @@ function show(id: string): void {
   if (at === steps.length - 1) notes.finished ??= Date.now();
   saveNotes(notes);
   for (const each of steps) each.hidden = each !== step;
-  step.querySelector(".slot")?.append(find("story"));
+  step.querySelector(".slot")?.append(find("story-hint"), find("story"));
   drawSteps(at);
   highlightFlow(step.dataset.stage ?? "");
   reveal(step);
@@ -607,10 +616,22 @@ for (const name of ["explanation", "confusing"] as const) {
   field.value = notes[name];
   field.addEventListener("input", () => { notes[name] = field.value; saveNotes(notes); });
 }
-find("compare").addEventListener("click", () => {
+/** Asks for the student's own explanation first, but they can also choose to go straight to ours. */
+function askFirst(ask: boolean): void {
+  find("write-first").textContent = ask ? "Write your explanation first. Then you can compare it with ours." : "";
+  find("show-sample").hidden = !ask;
+}
+function showOurs(): void {
+  askFirst(false);
   find("ours").hidden = false;
   find("ours").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+find("compare").addEventListener("click", () => {
+  if (notes.explanation.trim()) return showOurs();
+  askFirst(true);
+  find("explanation").focus();
 });
+find("show-sample").addEventListener("click", showOurs);
 find("copy").addEventListener("click", async () => {
   const text = writeUp(notes, names);
   find("copied").textContent = await navigator.clipboard.writeText(text).then(() => "Copied. Paste it into a message.", () => "Your browser doesn’t allow copying. Please select your text and copy it yourself.");
@@ -620,6 +641,7 @@ const go = (by: number) => { location.hash = steps[steps.findIndex(({ id }) => i
 find("back").addEventListener("click", () => go(-1));
 find("onward").addEventListener("click", () => go(1));
 find("over").addEventListener("click", () => {
+  if (!confirm("Start over and clear your progress and saved notes?")) return;
   notes = freshNotes(steps[0].id);
   saveNotes(notes);
   history.replaceState(null, "", location.pathname);

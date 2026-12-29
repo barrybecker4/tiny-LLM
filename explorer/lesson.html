@@ -40,13 +40,16 @@
   <!-- To change what the lesson says, change it here. lesson.ts only runs the pictures and the questions. The button
        with "data-right" is the right answer. Every button has a response, with the class "why", in the same order as the buttons. What has the
        class "after" appears once a student has found the right answer, or asked for it. In a "prediction", nothing is right or wrong yet:
-       "data-check" says how to test it, and the responses and the "after" parts appear once a student has done that. -->
+       "data-check" says how to test it, and the responses and the "after" parts appear once a student has done that.
+       "data-clicks" says what a click on a word of the story does. It appears above the story whenever the words can be clicked. -->
 
   <section class="step" id="you-first" data-name="You go first" data-minutes="2" data-stage="story">
     <div class="tell">
       <h2>You go first</h2>
       <p>Read the story on the right — or above, if your screen is narrow — and answer its question. The model’s whole job is to
         answer questions like this by guessing the next word after “?”.</p>
+      <p class="hint">This page saves your progress, answers, notes, and time only in this browser. You can choose to copy them and share them with your
+        teacher.</p>
       <div class="quiz">
         <p>Where is the ball?</p>
         <button>kitchen</button><button data-right>garden</button><button>nobody knows</button>
@@ -61,7 +64,7 @@
           Nobody programmed those two steps. Next we’ll see what it calculates instead, starting with turning the story into numbers.</p>
       </div>
     </div>
-    <div class="try"><div class="slot"><div id="story"></div></div></div>
+    <div class="try"><div class="slot"><p id="story-hint" hidden></p><div id="story"></div></div></div>
   </section>
 
   <section class="step" id="numbers" data-name="Words become numbers" data-minutes="3" data-stage="numbers">
@@ -82,7 +85,6 @@
       <p class="example">word [0.2, −0.4] + position [0.5, 0.1] = [0.7, −0.3]</p>
       <p>That row is all it has to start with. At this stage, “Ann” has no information yet about what Ann did, or which words sit next to it. Later
         steps will keep following these same colored rows as attention and layers change them.</p>
-      <p>Two words are compared at a time. Clicking another word replaces the one you selected earlier.</p>
       <div class="quiz">
         <p>“Ann” is in this story twice. What is different the second time?</p>
         <button>The row for the word</button><button data-right>The row for its position</button><button>Nothing</button>
@@ -95,7 +97,7 @@
         predict the next word.</p>
     </div>
     <div class="try">
-      <div class="slot"></div>
+      <div class="slot" data-clicks="Click any word to compare its row. It replaces the word you selected earlier."></div>
       <p class="choices"><button type="button" id="compare-anns">Compare the two “Ann”s</button></p>
       <div id="compared"></div>
       <div id="neighbors"></div>
@@ -110,7 +112,6 @@
       <h2>Its basic task: guess the next word</h2>
       <p>What are those rows of numbers for? After every position, the model turns the current row into a chance for each of its 38 words:
         how likely is it to come next? Its basic task is to estimate what comes next.</p>
-      <p>Click a word to see what the model expects next, using the whole story from the beginning up to that word.</p>
       <div class="quiz">
         <p>After which of these words can it be almost certain?</p>
         <button data-after="Ann">Ann</button><button data-right data-after="went">went</button><button data-after="to the">the, in “to the kitchen”</button>
@@ -127,7 +128,7 @@
       </div>
     </div>
     <div class="try">
-      <div class="slot"></div>
+      <div class="slot" data-clicks="Click any word to see what the model expects next, using the whole story from the beginning up to that word."></div>
       <h3 id="after-word"></h3>
       <div id="next-words"></div>
       <p id="answer-explained" aria-live="polite" hidden>The model predicts the next word from the row at the last position it has read. When the text
@@ -242,7 +243,7 @@
     </div>
     <div class="try">
       <div id="which-head" class="choices after" role="group" aria-label="Which attention head?"></div>
-      <div class="slot"></div>
+      <div class="slot" data-clicks="Click any word to see which earlier words it draws attention from."></div>
       <p id="looks-at" class="after" aria-live="polite"></p>
       <div class="after">
         <h3>Follow the ball through two heads</h3>
@@ -451,22 +452,32 @@
       <label for="explanation">Your explanation</label>
       <textarea id="explanation" rows="7"></textarea>
       <button id="compare">Compare it with ours</button>
+      <p id="write-first" role="status"></p>
+      <button id="show-sample" hidden>Show the sample explanation</button>
       <label for="confusing">What was confusing, or boring?</label>
       <textarea id="confusing" rows="3"></textarea>
       <button id="copy">Copy my notes</button>
       <p id="copied" role="status"></p>
-      <p class="hint">Your notes stay in this browser. Nothing is sent anywhere. The copy has both texts, your first answers to the questions, and how long you
-        took, for whoever gave you this lesson.</p>
+      <p class="hint">The copy has both texts, your first answers and predictions, and your time. Nobody sees it unless you share it.</p>
     </div>
     <div class="try">
       <div id="ours" hidden>
+        <h3>Our explanation in one picture</h3>
+        <ol id="process">
+          <li><strong>Start</strong> Every word becomes a row of numbers.</li>
+          <li><strong>Layer 1</strong> <span>“Bill” → “garden”</span> Bill is here.</li>
+          <li><strong>Layer 2</strong> <span>“Bill” got the ball → “garden”</span> The ball is here, too.</li>
+          <li><strong>Layer 3</strong> <span>“garden” → “?”</span> The ball is in the garden.</li>
+          <li><strong>Next word</strong> <span class="answer">garden</span></li>
+        </ol>
         <h3>Did you mention these?</h3>
-        <ol>
-          <li>The model turns each word into a row of numbers, updates those rows through layers, and predicts the next word from the final “?” row. Its answer is just that guess.</li>
-          <li>In layer 1, an attention head matches “garden” strongly with “Bill” and blends Bill’s numbers into garden’s row — a note that Bill came there.</li>
-          <li>In layer 2, another head matches “garden” with the moment Bill got the ball, and adds that the ball is there too.</li>
-          <li>In layer 3, attention from “?” matches “garden”, whose row already carries the ball note, so the next-word chances switch to “garden”.</li>
-          <li>Nobody programmed this path. It came from practicing on 300,000 stories.</li>
+        <p>Check every point that is in your explanation, in any words. You can still add to it.</p>
+        <ol class="points">
+          <li><label><input type="checkbox"> <span>The model turns each word into a row of numbers, updates those rows through layers, and predicts the next word from the final “?” row. Its answer is just that guess.</span></label></li>
+          <li><label><input type="checkbox"> <span>In layer 1, an attention head matches “garden” strongly with “Bill” and blends Bill’s numbers into garden’s row — a note that Bill came there.</span></label></li>
+          <li><label><input type="checkbox"> <span>In layer 2, another head matches “garden” with the moment Bill got the ball, and adds that the ball is there too.</span></label></li>
+          <li><label><input type="checkbox"> <span>In layer 3, attention from “?” matches “garden”, whose row already carries the ball note, so the next-word chances switch to “garden”.</span></label></li>
+          <li><label><input type="checkbox"> <span>Nobody programmed this path. It came from practicing on 300,000 stories.</span></label></li>
         </ol>
         <p>If you mentioned 2, 3, and 4, you can explain the main way <strong>this</strong> tiny model finds the ball.</p>
         <p>This is the main route, not the whole story. Many other parts help a little, and we don’t know what all of them do.</p>
