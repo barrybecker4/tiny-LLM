@@ -1,12 +1,11 @@
 // The guided lesson: takes students from words to an answer, one step at a time. What it says is in lesson.html.
 // This file runs the pictures, with the same real model as the other pages, and the questions.
 
-import { createRandom } from "../model/random.ts";
 import { record } from "../model/recorder.ts";
 import { QUESTION_KINDS } from "../model/stories.ts";
 import type { Transformer } from "../model/transformer.ts";
-import { decode, encode, END, WORDS } from "../model/words.ts";
-import { answer, chancesAfter, rollDice, writeOn } from "../model/writer.ts";
+import { decode, encode, WORDS } from "../model/words.ts";
+import { answer, chancesAfter } from "../model/writer.ts";
 import { rowOf, watch } from "./activity.ts";
 import { paint, shape } from "./diagram.ts";
 import { COLLECTOR, NOTABLE, type Findings } from "./findings.ts";
@@ -19,6 +18,7 @@ import { buildStages, drawStages } from "./stages.ts";
 import { buildStory, drawStory, miniStory, sentencesOf } from "./story.ts";
 import { best, mostSeen, sharesOfHead, type Thought } from "./thought.ts";
 import { fetchFindings, fetchMilestones, fetchModel, orExplain } from "./trained.ts";
+import { writeInto } from "./writing.ts";
 
 const STORY = "Ann took the ball to the kitchen. Ann gave the ball to Bill. Bill went to the garden.";
 const QUESTION = "Where is the ball?";
@@ -193,7 +193,7 @@ async function showMoment(i: number): Promise<void> {
   const young = await openCopy(milestone.practiced);
   if (Number(find<HTMLInputElement>("moment").value) !== i) return; // They have moved on.
   find("moment-name").textContent = i === 0 ? "Before reading any stories" : `After reading ${MOMENTS[i].toLocaleString("en-US")} stories`;
-  find("young-story").textContent = beginning(writeOn(young, "Ann", rollDice(createRandom(3))));
+  writeInto(find("young-story"), young, 3);
   const questions = [["Where is Bill?", "garden"], ["Who has the ball?", "Bill"], ["Where is the ball?", "garden"]];
   find("young-answers").replaceChildren(make("tbody", "", ...questions.map(([question, right]) => {
     const said = answer(young, STORY, question);
@@ -201,12 +201,6 @@ async function showMoment(i: number): Promise<void> {
     heading.scope = "row";
     return make("tr", "", heading, make("td", said === right ? "right" : "wrong", said === right ? `${said} ✓` : `${said} ✗`));
   })));
-}
-
-/** The first words of a text that the model wrote. */
-function beginning(text: string): string {
-  const all = text.replace(` ${END}`, "").split(" ");
-  return all.slice(0, 32).join(" ") + (all.length > 32 ? " …" : "");
 }
 
 /** Short role labels for the two heads the lesson examines. These descriptions don’t fit every word. */
@@ -413,9 +407,7 @@ slider.value = "0";
 slider.addEventListener("input", () => showMoment(Number(slider.value)));
 
 let texts = 0;
-find("write").addEventListener("click", () => {
-  find("written-story").textContent = beginning(writeOn(model, "Ann", rollDice(createRandom(++texts))));
-});
+find("write").addEventListener("click", () => writeInto(find("written-story"), model, ++texts));
 for (const option of document.querySelectorAll<HTMLElement>("[data-after]")) {
   option.addEventListener("click", () => guessAfter(positionOf(option.dataset.after!)));
 }

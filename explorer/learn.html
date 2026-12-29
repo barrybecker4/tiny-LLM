@@ -45,11 +45,13 @@
       <h2 id="writes-title">What it writes</h2>
       <button id="another-text">Another text</button>
     </div>
-    <p>We give it one name. It makes up all the rest, one word at a time.</p>
+    <p>We give it one name. It makes up all the rest, one word at a time. It chooses each word at random according to its chances, so more
+      likely words appear more often, and each new text can be different.</p>
     <div id="written"></div>
     <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/writer.ts#writeOn">See the code: writing</a></p>
     <p class="hint"><span class="improper">Underlined</span> sentences aren’t proper ones. The others are, but that
-      doesn’t mean they are possible: people may give away things they don’t have.</p>
+      doesn’t mean they are possible: people may give away things they don’t have. The model can also repeat itself. It only estimates which
+      word is likely to come next, and early in training, its estimates are poor.</p>
   </section>
 
   <section aria-labelledby="answers-title">

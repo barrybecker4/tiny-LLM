@@ -120,7 +120,9 @@
       <div class="after">
         <p>So how does it answer a question? With one more guess, after the last word of the text.</p>
         <p><button type="button" id="show-answer" data-after="ball?">Show the answer after “?”</button></p>
-        <p>To write a whole story, it picks a next word, adds it to the text, and guesses again. Large chatbots write their answers in the same way.</p>
+        <p>To answer a question here, we show the most likely word. To write a story, the model chooses at random according to its chances, so more
+          likely words appear more often. That is why each new story can be different. It adds the word it chose to the text, and guesses again. Large
+          chatbots also write their answers one piece at a time.</p>
       </div>
     </div>
     <div class="try">
@@ -141,7 +143,9 @@
         </details>
       </div>
       <p class="top"><strong>Give it one word, “Ann”, and let it go on:</strong> <button id="write">Write a story</button></p>
-      <p id="written-story" aria-live="polite"></p>
+      <div id="written-story"></div>
+      <p class="hint">It learned from stories that end with questions and answers, so it makes those up, too. It can also write repeated or impossible
+        events, because it only estimates which word is likely to come next.</p>
       <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/writer.ts#writeOn">See the code: writing</a></p>
     </div>
   </section>
@@ -170,7 +174,9 @@
       <label for="moment" id="moment-name"></label>
       <input type="range" id="moment" min="0">
       <h3>What it writes after “Ann”</h3>
-      <p id="young-story"></p>
+      <div id="young-story"></div>
+      <p class="hint">It chooses each word at random according to its chances. So it can write repeated or impossible events, such as “Kim gave the
+        apple to Kim.”, especially early in training.</p>
       <h3>What it answers about our story</h3>
       <table class="counts" id="young-answers"></table>
       <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/training.ts#train">See the code: practicing</a>
@@ -353,7 +359,8 @@
         <h3>What you should not conclude</h3>
         <ul>
           <li><strong>That chatbots think like this.</strong> You saw how one tiny model finds a ball. A large one may do it in another way.</li>
-          <li><strong>That a confident answer is right.</strong> Both kinds give the likeliest next word, not a checked fact. For our tiny world, a
+          <li><strong>That a confident answer is right.</strong> Both produce text from estimates of what comes next. A likely
+            continuation isn’t necessarily a true fact. For our tiny world, a
             separate program knows every right answer. For the real world, there is no such program.</li>
         </ul>
       </div>
