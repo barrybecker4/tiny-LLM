@@ -47,6 +47,20 @@ export function miniStory(numbers: readonly number[], amounts: Float64Array, cla
   }))));
 }
 
+/** Says what the colors, the lines and the percentages in a picture of attention mean. */
+function attentionKey({ words: { length }, from, layer, head }: Thought): HTMLElement {
+  const key = make("p", "key", make("span", "changed", "Outlined word: the selected position"));
+  if (layer === 0) return key; // It hasn't looked at anything yet.
+  key.append(
+    make("span", "look", "Yellow: attention, meaning how much "
+      + (head === undefined ? "the word draws on each position. This is the average of all 8 heads" : "this head draws on each position")),
+    make("span", "curve", "Curves: from the selected word to words with at least 5% attention"),
+    ...(from < length - 1 ? [make("span", "unused", "Gray words come later and aren’t used")] : []),
+    make("span", "", "Percentages: shares of attention, which add up to 100%. Only the top 3 of at least 5% are printed. Point at any other word to see its share."),
+  );
+  return key;
+}
+
 /** Shows one moment: the attention in one layer, and the guess that follows it. */
 export function drawStory(thought: Thought): void {
   shown = thought;
@@ -61,6 +75,8 @@ export function drawStory(thought: Thought): void {
   });
   next.hidden = thought.from !== words.length - 1;
   next.textContent = bestGuesses(thought, thought.layer, 1)[0].word;
+  story.querySelector(".key")?.remove();
+  beams.after(attentionKey(thought));
   drawBeams(all, thought.from);
 }
 

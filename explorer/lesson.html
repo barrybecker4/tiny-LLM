@@ -233,6 +233,7 @@
       <div class="after">
         <p>Each head prepares a small list of numbers from every word and blends those lists using the percentages. Simplified toy example:
           75% of [2, 0] plus 25% of [0, 4] gives [1.5, 1]. The model combines the results of all 8 heads and adds that to the current word’s row.</p>
+        <p>Each head divides up its own 100%. Different heads can pay a lot of attention to the same word.</p>
         <details>
           <summary>Optional detail: nearby words</summary>
           <p>Some heads also favor nearby earlier words by reducing the match scores of more distant ones. Training still decides what information
@@ -293,7 +294,9 @@
     <div class="try">
       <div class="slot"></div>
       <ol id="stages"></ol>
-      <p id="avg-attention" class="hint">Yellow shows the average attention of all 8 heads in this layer.</p>
+      <p class="bars-key">Blue = the model’s final guess. Each percentage is the chance of a next word. Showing the 3 most likely of 38 possibilities.</p>
+      <p id="avg-attention" class="hint">The main drawing shows the average of all 8 heads. A single head can pay much more attention to a word than
+        this average does.</p>
       <div id="mark-rows" class="row-trace"></div>
       <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/transformer.ts#Layer.process">See the code: one layer</a>
         <a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/recorder.ts#record">See the code: asking early</a></p>
@@ -329,14 +332,14 @@
     </div>
     <div class="try">
       <div id="versions" class="choices after" role="group" aria-label="Which story?"></div>
+      <p class="key after" id="trace-key">
+        <span class="changed">Blue outline = the name we changed</span>
+        <span class="look">Pink = restoring the original numbers restores the original answer. The percentages say how far.</span>
+      </p>
       <div class="slot"></div>
       <div id="swap-answers" class="after ladder"></div>
       <div id="trace-layers" class="choices after" role="group" aria-label="After which layer?"></div>
       <p id="trace-note" class="after" aria-live="polite"></p>
-      <p class="key after" id="trace-key">
-        <span class="changed">Blue outline = the name we changed</span>
-        <span class="look">Pink = restoring the original numbers restores the original answer</span>
-      </p>
       <div id="put-back" class="after"></div>
       <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/explorer/news.ts#carriersAt">See the code: tracing the changed name</a></p>
     </div>
@@ -347,7 +350,7 @@
       <h2>Looking is a clue, not proof</h2>
       <p>Attention shows which positions were matched. To test what those positions carry, we switch parts off. In layer 3, two attention heads
         match from the “?” to the right answer. Head 3 gives “garden” <span data-number="looks3">96%</span> of its attention, and
-        head 8 gives it <span data-number="looks8">84%</span>.</p>
+        head 8 gives it <span data-number="looks8">84%</span>. In the step before last, you saw only 37%, because that was the average of all 8 heads.</p>
       <p>Switching a head off stops that head from adding anything to the rows of numbers. Click again to restore it.</p>
       <div class="quiz prediction" data-check="Switch off head 3 and look at the answer.">
         <p>Head 3 pays the most attention to “garden”. Make a prediction: will switching it off change the answer?</p>

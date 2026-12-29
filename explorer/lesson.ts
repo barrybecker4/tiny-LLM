@@ -9,7 +9,7 @@ import { answer, chancesAfter } from "../model/writer.ts";
 import { rowOf, watch } from "./activity.ts";
 import { paint, shape } from "./diagram.ts";
 import { COLLECTOR, NOTABLE, type Findings } from "./findings.ts";
-import { guessBars, guessCard } from "./guesses.ts";
+import { guessBars, guessCard, guessKey } from "./guesses.ts";
 import { carriersAt, chancesAfterPutBack, swapWord, type Swap } from "./news.ts";
 import { freshNotes, openNotes, saveNotes, writeUp } from "./notes.ts";
 import { button, find, make, percent } from "./page.ts";
@@ -177,7 +177,10 @@ function guessAfter(at: number): void {
   const chances = rowOf(recording.guesses.at(-1)!, at);
   const [start] = sentencesOf(words).findLast(([first]) => first <= at)!;
   find("after-word").textContent = `What comes after “${start > 0 ? "… " : ""}${decode(words.slice(start, at + 1))}”?`;
-  find("next-words").replaceChildren(...guessBars(best(chances, 5), WORDS[words[at + 1]] ?? "garden"));
+  const guesses = best(chances, 5);
+  const following = at === mark ? guesses[0].word : WORDS[words[at + 1]];
+  find("next-words").replaceChildren(...guessBars(guesses, following),
+    guessKey(guesses.length, at === mark ? "the model’s answer" : `“${following}”, the next word in this story`));
   find("answer-explained").hidden = at !== mark;
   for (const option of document.querySelectorAll<HTMLElement>("#same-words [data-after]")) {
     option.setAttribute("aria-pressed", String(positionOf(option.dataset.after!) === at));
@@ -287,6 +290,7 @@ function followNews(found: boolean): void {
   find("swap-answers").replaceChildren(
     guessCard("Original story", best(chancesAfter(model, words), 2)),
     guessCard("Changed story", best(chancesAfter(model, swap.words.after), 2)),
+    guessKey(2),
   );
   find("trace-layers").replaceChildren(...stages.map((_, stage) =>
     choice(stage === 0 ? "Before layer 1" : `After layer ${stage}`, stage === 1,
@@ -297,7 +301,8 @@ function followNews(found: boolean): void {
     make("div", "put-back-runs",
       guessCard("1. Original story", best(chancesAfter(model, words), 2)),
       guessCard("2. Changed story", best(chancesAfter(model, swap.words.after), 2)),
-      guessCard("3. Changed, with garden’s original numbers after layer 1", best(chancesAfterPutBack(swap, 1, gardenAt), 2))),
+      guessCard("3. Changed, with garden’s original numbers after layer 1", best(chancesAfterPutBack(swap, 1, gardenAt), 2)),
+      guessKey(2)),
   );
   showChangedStory(swap, at, 1, stages);
 }
@@ -391,6 +396,7 @@ function testHeads(view: HeadPart): void {
     guessCard("Every part working", best(chancesAfter(model, words), 2)),
     make("div", "", guessCard(label, now),
       make("p", "", multi === undefined ? "" : `Other stories: ${percent(multi)} right`)),
+    guessKey(2),
   );
   if (silenced.length === 1 && silenced[0] === NOTABLE.onlyLooks) settle("surgery");
 }

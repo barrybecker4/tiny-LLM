@@ -4,7 +4,7 @@ import { decode, encode, WORDS } from "../model/words.ts";
 import { chancesAfter } from "../model/writer.ts";
 import { buildAsker, type Asked } from "./asker.ts";
 import { ROLES, type Findings, type Role } from "./findings.ts";
-import { guessCard } from "./guesses.ts";
+import { guessCard, guessKey } from "./guesses.ts";
 import { carriersAt, isPerson, replacements, swapWord, type Swap } from "./news.ts";
 import { button, find, finding, make, percent } from "./page.ts";
 import { buildStory, miniStory, sentencesOf } from "./story.ts";
@@ -83,7 +83,7 @@ function drawPeople(at: number, chosen: number): void {
 function drawAnswers({ words: { before, after }, at }: Swap): void {
   const cards = [guessCard(`Original: ${WORDS[before[at]]}`, best(chancesAfter(model, before)))];
   if (before[at] !== after[at]) cards.push(guessCard(`Changed: ${WORDS[after[at]]}`, best(chancesAfter(model, after))));
-  find("answers").replaceChildren(...cards);
+  find("answers").replaceChildren(...cards, guessKey(3));
 }
 
 /** Tests the stages one after another. That takes a moment, because every word needs a test of its own. */

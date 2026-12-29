@@ -8,7 +8,7 @@ import { PEOPLE } from "../model/world.ts";
 import { chancesAfter, rollDice } from "../model/writer.ts";
 import { buildAsker, type Asked } from "./asker.ts";
 import { judge } from "./grammar.ts";
-import { guessBars } from "./guesses.ts";
+import { guessBars, guessKey } from "./guesses.ts";
 import { find, make } from "./page.ts";
 import { markColumn, shareTable } from "./table.ts";
 import { best } from "./thought.ts";
@@ -106,7 +106,7 @@ async function answerQuestion(): Promise<void> {
   if (shown !== snapshotShown || words !== asked?.words) return;
   const guesses = best(chancesAfter(model, words));
   const right = "answer" in truth ? truth.answer : "";
-  find("answers").replaceChildren(...guessBars(guesses, right));
+  find("answers").replaceChildren(...guessBars(guesses, guesses[0].word, right), guessKey(guesses.length, "the model’s guess, ✓ = the right answer"));
   const isRight = guesses[0].word === right;
   find("verdict").className = isRight ? "" : "wrong";
   find("verdict").replaceChildren(make("strong", "", isRight ? "✓ That’s right." : "✗ That’s wrong."), isRight ? "" : ` The right answer is “${right}”.`);
@@ -151,7 +151,7 @@ find("skills").append(shareTable("Stories practiced on", columns, findings ? [
   ...Object.entries(EXAMPLES).map(([kind, name]) => ({ name, shares: snapshotsMeasured.map(({ right }) => right[kind as QuestionKind]) })),
 ] : [], slider));
 if (findings) {
-  find("measured").textContent = `Each column is a snapshot, scored on ${findings.learning.stories} test stories and on ${findings.learning.texts} `
+  find("measured").textContent = `The percentages say how many sentences were proper, and how many answers were right. Each column is a snapshot, scored on ${findings.learning.stories} test stories and on ${findings.learning.texts} `
     + "texts it wrote itself. A “where” question has 8 possible answers and a “who” question 10, so lucky guesses are rare.";
 }
 

@@ -8,7 +8,7 @@ import { COLLECTOR, NOTABLE, type Findings } from "../explorer/findings.ts";
 import { carriersAt, swapWord } from "../explorer/news.ts";
 import { freshNotes, writeUp } from "../explorer/notes.ts";
 import { switchOff } from "../explorer/parts.ts";
-import { bestGuesses, mostSeen, sharesOfHead, type Thought } from "../explorer/thought.ts";
+import { bestGuesses, mostSeen, shares, sharesOfHead, type Thought } from "../explorer/thought.ts";
 import { Learner } from "../model/learner.ts";
 import { record } from "../model/recorder.ts";
 import { USUAL_PLAN } from "../model/training.ts";
@@ -164,6 +164,9 @@ test("the lesson tells the truth about its story", { skip: noModel }, () => {
   // Layer by layer
   const answers = [0, 1, 2, 3, 4].map((layer) => bestGuesses(thoughtAt(last), layer, 1)[0].word);
   assert.deepEqual(answers, ["kitchen", "kitchen", "kitchen", "garden", "garden"]);
+  // The average of all 8 heads in layer 3 gives "garden" much less than some of the heads do.
+  assert.equal(Math.round(shares(thoughtAt(last, 3))[place("garden")] * 100), 37);
+  assert.ok(read("explorer/lesson.html").includes("“garden” (about 37%)") && read("explorer/lesson.html").includes("you saw only 37%"));
 
   // Change the story
   const swap = swapWord(model, words, secondBill, encode("Ann")[0]);

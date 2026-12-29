@@ -104,6 +104,10 @@ test("the browser gets everything the page needs, and nothing else", () => {
 const TABS = ["index", "network", "learn", "surgery", "swap"];
 const pageOf = (name: string) => readFileSync(new URL(`../explorer/${name}.html`, import.meta.url), "utf8");
 
+test("the legends give the right number of possible next words", () => {
+  for (const page of ["index", "lesson"]) assert.ok(pageOf(page).includes(`the 3 most likely of ${WORDS.length} possibilities`), page);
+});
+
 test("every tab points newcomers to the lesson, gives them a task, and leads to the next tab", () => {
   const next = TABS.map((tab) => {
     const page = pageOf(tab);

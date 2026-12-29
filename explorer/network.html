@@ -46,8 +46,8 @@
 <main id="lab" class="network" hidden>
   <section class="picture" aria-labelledby="story-title">
     <h2 id="story-title">Click a word to light up its path</h2>
-    <div id="story"></div>
     <p id="narration"></p>
+    <div id="story"></div>
   </section>
 
   <section class="wiring" aria-labelledby="network-title">
@@ -55,8 +55,10 @@
       <h2 id="network-title"></h2>
       <button id="whole">Show everything</button>
     </div>
-    <p class="key"><span class="plus">above 0</span> <span class="minus">below 0</span> <span class="look">busy head</span>
-      <span>The stronger the color, the bigger the number.</span></p>
+    <p class="key"><span class="plus">Green = a number above 0</span> <span class="minus">Purple = below 0</span>
+      <span>The stronger the color, the bigger the number.</span>
+      <span class="look">Yellow = how much this head changes the row. The percentage inside each head = its attention to the word shown.</span>
+      <span class="next">Blue = the chance of each next word. On the right, you see the best guess after each layer.</span></p>
     <div class="scroll"><svg id="network" tabindex="0" role="group"
       aria-label="The network. Use the arrow keys to move from part to part, and Escape to show everything."></svg></div>
     <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/transformer.ts#Layer.process">See the code: one layer</a>

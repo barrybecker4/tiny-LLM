@@ -51,9 +51,9 @@ function describe(): void {
   const word = `“${WORDS[words[from]]}”`;
   const guess = (at: number) => `“${bestGuesses(thought, at, 1)[0].word}”`;
   const isLast = from === words.length - 1;
-  const looker = head === undefined ? `Layer ${layer}` : `Layer ${layer}, head ${head + 1}`;
-  find("where-title").textContent = layer === 0 ? `Before layer 1: ${word} is on its own` : `${looker}: where does ${word} look?`;
-  find("guess-title").textContent = isLast && WORDS[words[from]] === "?" ? "Its answer, layer by layer" : `Its guess for the word after ${word}`;
+  const looker = head === undefined ? `layer ${layer}` : `layer ${layer}, head ${head + 1}`;
+  find("where-title").textContent = layer === 0 ? `Before layer 1: ${word} is on its own` : `Attention in ${looker}: which words ${word} draws on`;
+  find("guess-title").textContent = isLast ? "Prediction: chance of each next word" : `Prediction: chance of each word after ${word}`;
 
   if (layer === 0) {
     find("narration").textContent = `${word} has only its starting row so far: which word it is, and that it is `

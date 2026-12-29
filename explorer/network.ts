@@ -88,7 +88,7 @@ function drawHead({ layer, index }: Unit): void {
   const all = rowOf(activity.layers[layer].attention[index], at);
   const [most] = mostSeen(all, 1);
   const fade = model.shape.fades[index % model.shape.fades.length];
-  const note = `Highlighted: where this head looks from “${wordAt(at)}”.`;
+  const note = `Yellow = attention: how much this head draws on each position from “${wordAt(at)}”. Gray words come later and aren’t used.`;
   highlight("head", note, [...all], (i) => (i <= at ? percent(all[i]) : ""));
   const parts: [string, Grid, "rows" | "columns"][] = [
     ["What it looks for (query)", heads[index].toQuery, "rows"],
@@ -112,7 +112,7 @@ function drawDetector(unit: Unit): void {
   const { detect, eagerness, respond } = model.layers[layer];
   const firing = activity.words.map((_, i) => rowOf(activity.layers[layer].firing, i)[index]);
   const strongest = Math.max(...firing);
-  const note = strongest > 0 ? "Highlighted: the words where this detector fires, and how strongly."
+  const note = strongest > 0 ? "Green = the words where this detector fires. The numbers say how strongly."
     : "This detector stays silent for the whole story.";
   highlight("detector", note, firing.map((strength) => strength / (strongest || 1)), (i) => (firing[i] > 0 ? firing[i].toFixed(1) : ""));
   const sum = flowInto(activity, at, unit).reduce((total, amount) => total + amount);
@@ -133,7 +133,7 @@ function drawNextWord({ index }: Unit): void {
   const chances = activity.words.map((_, i) => rowOf(activity.peeks.at(-1)!, i)[index]);
   const scores = rowOf(activity.scores, at);
   const rank = scores.filter((score) => score > scores[index]).length + 1;
-  const note = `Highlighted: how likely the model predicts that ${word} comes right after each word.`;
+  const note = `Blue = the chance that ${word} comes right after each word.`;
   highlight("word", note, chances, (i) => percent(chances[i]));
   show(`Next word: ${word}`,
     make("p", "", `The 64 numbers times their weights add up to a score of ${signed(scores[index])}. That is number ${rank} of `

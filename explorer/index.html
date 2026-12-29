@@ -59,6 +59,7 @@
       <button id="play">Watch it work</button>
     </div>
     <ol id="stages"></ol>
+    <p class="bars-key">Blue = the model’s final guess. Each percentage is the chance of a next word. Showing the 3 most likely of 38 possibilities.</p>
     <p id="verdict"></p>
     <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/recorder.ts#record">See the code: guessing early</a></p>
   </section>
@@ -67,8 +68,9 @@
     <h2 id="heads-title"></h2>
     <p>Every layer has 8 <strong>attention heads</strong>, and each gathers information in its own way. Some start with a
       built-in preference for nearby earlier words, stronger for some heads than others. Training decides what information
-      each head gathers. Nobody taught the model a rule for finding the ball. The big picture blends them all equally.
-      Click a head to see what it matches alone.</p>
+      each head gathers. Nobody taught the model a rule for finding the ball. The main drawing shows the average of
+      all 8 heads. Each head divides up its own 100%, so different heads can pay a lot of attention to the same word. In the small
+      drawings, every block is a word, and the colors mean the same as above. Click a head to see what it matches alone.</p>
     <div id="heads"></div>
   </section>
 

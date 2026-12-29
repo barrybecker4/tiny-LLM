@@ -6,7 +6,7 @@ import type { Transformer } from "../model/transformer.ts";
 import { answer, chancesAfter } from "../model/writer.ts";
 import { buildAsker, type Asked } from "./asker.ts";
 import { NOTABLE, type Findings, type PerKind } from "./findings.ts";
-import { guessCard } from "./guesses.ts";
+import { guessCard, guessKey } from "./guesses.ts";
 import { button, find, finding, make, percent } from "./page.ts";
 import { nameOf, partsOf, switchOff, type Part } from "./parts.ts";
 import { best } from "./thought.ts";
@@ -68,7 +68,7 @@ function drawAnswers(): void {
   if (!asked) return;
   const { words } = asked;
   const [before, after] = [model, patient].map((each) => best(chancesAfter(each, words)));
-  find("answers").replaceChildren(guessCard("Every part working", before), ...(off.size > 0 ? [guessCard("After your surgery", after)] : []));
+  find("answers").replaceChildren(guessCard("Every part working", before), ...(off.size > 0 ? [guessCard("After your surgery", after)] : []), guessKey(before.length));
   find("verdict").textContent = off.size === 0 ? "Switch off a part to see if the answer survives."
     : before[0].word === after[0].word ? "The answer to your question survives. But that is only one story."
       : `The answer changes from “${before[0].word}” to “${after[0].word}”.`;
