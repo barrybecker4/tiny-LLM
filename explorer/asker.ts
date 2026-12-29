@@ -1,4 +1,5 @@
-// The place where you write a story and pick a question. Every page of the explorer has one.
+// The place where you write a story and pick a question. Every page of the explorer has one. It only shows the story until
+// you want to edit it, so that it leaves more room for the pictures.
 
 import { createRandom } from "../model/random.ts";
 import { writeStory } from "../model/stories.ts";
@@ -7,6 +8,7 @@ import { encode, END, WORDS } from "../model/words.ts";
 import { PEOPLE, PLACES, THINGS } from "../model/world.ts";
 import { button, find, make } from "./page.ts";
 import { rulesList } from "./rules.ts";
+import { openSession, saveText } from "./session.ts";
 import { check, fixCapitals, questionsAbout, splitQuestion, unknownWords, type Verdict } from "./text.ts";
 
 const FIRST_TEXT =
@@ -22,6 +24,14 @@ const input = make("textarea");
 const problem = make("p");
 const questions = make("div");
 const random = createRandom(Date.now());
+/** The story as plain text, and the label above it when you edit it instead. */
+const current = make("p");
+const label = make("label", "", "Your story, ending with a question");
+const edit = button("Edit story", () => {
+  setEditing(!isEditing);
+  (isEditing ? input : edit).focus();
+});
+let isEditing = false;
 
 /**
  * Builds the asker, and calls `hear` whenever there is a new text, or with undefined if the model can't read it.
@@ -33,6 +43,12 @@ export function buildAsker(hear: (asked?: Asked) => void, strict: boolean): void
     drawQuestions(text, read);
     const truth = check(text);
     problem.textContent = findProblem(text) ?? (strict && "problem" in truth ? explain(text, truth.problem) : "");
+    // A story with a problem has to be edited, so we don't make anyone look for the button.
+    setEditing(isEditing || problem.textContent !== "");
+    edit.style.visibility = problem.textContent === "" ? "" : "hidden"; // It keeps its space, so that the field doesn't move while you type.
+    current.replaceChildren(make("strong", "", "Your story: "), text);
+    reset.hidden = text === FIRST_TEXT;
+    saveText(text);
     hear(problem.textContent === "" ? { words: encode(text), truth } : undefined);
   };
   input.id = "text";
@@ -40,8 +56,9 @@ export function buildAsker(hear: (asked?: Asked) => void, strict: boolean): void
   input.spellcheck = false;
   input.autocomplete = "off";
   input.addEventListener("input", read);
-  const label = make("label", "", "Your story, ending with a question");
   label.htmlFor = input.id;
+  current.id = "current-story";
+  edit.id = "edit-story";
   problem.id = "problem";
   problem.role = "status";
   questions.id = "questions";
@@ -52,8 +69,23 @@ export function buildAsker(hear: (asked?: Asked) => void, strict: boolean): void
     setText(`${text} ${question}`, read);
   });
   another.id = "new-story";
-  find("asker").append(label, input, problem, make("div", "asking", make("span", "", "Ask"), questions, another), wordBank(read));
-  setText(FIRST_TEXT, read);
+  const reset = button("Reset to the example story", () => {
+    isEditing = false;
+    setText(FIRST_TEXT, read);
+    edit.focus(); // This button is gone now.
+  });
+  reset.id = "reset-story";
+  find("asker").append(make("div", "story-line", make("div", "", label, input, current), edit), problem,
+    make("div", "asking", make("span", "", "Ask"), questions, make("div", "other-stories", reset, another)), wordBank(read));
+  setText(openSession().text || FIRST_TEXT, read);
+}
+
+/** Shows the field for the story, or only the story. */
+function setEditing(editing: boolean): void {
+  isEditing = editing;
+  label.hidden = input.hidden = !editing;
+  current.hidden = editing;
+  edit.textContent = editing ? "Done" : "Edit story";
 }
 
 function setText(text: string, read: () => void): void {
@@ -93,6 +125,7 @@ function wordBank(read: () => void): HTMLElement {
     make("div", "", make("span", "", name), ...words.map((word) => button(word, () => {
       const { selectionStart, selectionEnd, value } = input;
       const space = selectionStart > 0 && !/\s$/.test(value.slice(0, selectionStart)) && !/[.?]/.test(word) ? " " : "";
+      isEditing = true;
       input.setRangeText(space + word, selectionStart, selectionEnd, "end");
       read();
     })))));

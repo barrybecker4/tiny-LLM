@@ -6,6 +6,7 @@ import { blockOf, flowInto, rowOf, watch, type Activity, type Unit } from "./act
 import { buildAsker, type Asked } from "./asker.ts";
 import { Diagram } from "./diagram.ts";
 import { explainOnHover, find, labelOf, make, percent } from "./page.ts";
+import { openSession, savePlace } from "./session.ts";
 import { buildStory } from "./story.ts";
 import { inkFor, mostSeen } from "./thought.ts";
 import { fetchModel, orExplain } from "./trained.ts";
@@ -24,13 +25,18 @@ function read(asked?: Asked): void {
   if (!asked) return;
   activity = watch(model, asked.words);
   diagram ??= new Diagram(drawing, activity);
-  buildStory(asked.words, (position) => { at = position; draw(); });
-  at = asked.words.length - 1;
+  buildStory(asked.words, (position) => { at = position; savePlace({ at }); draw(); });
+  const { place } = openSession();
+  at = place.at ?? asked.words.length - 1;
+  if (place.head !== undefined) chosen = { kind: "head", layer: place.layer! - 1, index: place.head };
   draw();
 }
 
 function choose(unit?: Unit): void {
   chosen = unit;
+  if (unit?.kind === "head") savePlace({ layer: unit.layer + 1, head: unit.index });
+  else if (unit?.kind === "detector") savePlace({ layer: unit.layer + 1, head: undefined });
+  else savePlace({ head: undefined });
   draw();
 }
 

@@ -11,6 +11,7 @@ import { writeStory } from "../model/stories.ts";
 import { Transformer } from "../model/transformer.ts";
 import { encode, WORDS } from "../model/words.ts";
 import { answer, chancesAfter } from "../model/writer.ts";
+import { openSession, savePlace, saveText } from "../explorer/session.ts";
 import { answerFromText, findMistake } from "./checker.ts";
 
 const noModel = !existsSync(new URL("milestones.json", TRAINED)) && "there is no trained model yet: npm run train";
@@ -131,4 +132,17 @@ test("every tab points newcomers to the lesson, gives them a task, and leads to 
   assert.deepEqual(next, [...TABS.slice(1), "lesson"].map((tab) => `${tab}.html`));
   const onward = pageOf("lesson").split("Go on exploring")[1];
   for (const tab of TABS) assert.ok(onward.includes(`<a href="${tab}.html">`), tab);
+});
+
+test("the story goes along from page to page, with the word and the layer that belong to it", () => {
+  assert.deepEqual(openSession(), { place: {} }); // Without a place to save it, every page starts with the example.
+  const saved = new Map<string, string>();
+  Object.assign(globalThis, { sessionStorage: { getItem: (name: string) => saved.get(name) ?? null, setItem: (name: string, text: string) => saved.set(name, text) } });
+  saveText("Ann went to the park. Where is Ann?");
+  savePlace({ at: 4, layer: 3, head: 7 });
+  saveText("Ann went to the park. Where is Ann?"); // The next page reads the same story.
+  savePlace({ layer: 2, head: undefined });
+  assert.deepEqual(openSession(), { text: "Ann went to the park. Where is Ann?", place: { at: 4, layer: 2 } });
+  saveText("Bill went to the park. Where is Bill?");
+  assert.deepEqual(openSession(), { text: "Bill went to the park. Where is Bill?", place: {} });
 });

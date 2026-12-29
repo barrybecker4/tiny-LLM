@@ -6,6 +6,7 @@ world, and answers questions about them.
 **Start with the lesson.** Run `npm run explore`, open the address it prints, and pick "Take the lesson". In about 30 minutes,
 you'll be able to explain how the model finds its answers. You don't need to know any math or programming for it.
 The other five pages each start with something to try, and end with a link to the next one.
+The story you write there stays the same from page to page, until you close the browser tab.
 
 The rest of this page tells the same story in more detail, for people who want to read the code.
 
@@ -249,6 +250,7 @@ The `explorer/` folder has the web pages. Each page has a program of its own: `l
 - `news.ts` changes a name and finds out which words carry the news.
 - `findings.ts` says what we measured, and `demos/experiments.ts` measures it.
 - `notes.ts` remembers what a student did in the lesson.
+- `session.ts` remembers your story, and the word and layer you selected, from page to page.
 - `rules.ts` has the rules of the tiny world in words, for the lesson and the other pages.
 - `excerpt.ts` finds a piece of the code by its name, for "See the code".
 

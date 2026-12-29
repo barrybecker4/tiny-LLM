@@ -5,6 +5,7 @@ import { WORDS } from "../model/words.ts";
 import { buildAsker, type Asked } from "./asker.ts";
 import { drawHeads } from "./heads.ts";
 import { find, labelOf, make, percent } from "./page.ts";
+import { openSession, savePlace } from "./session.ts";
 import { buildStages, drawStages } from "./stages.ts";
 import { buildStory, drawStory, sentencesOf } from "./story.ts";
 import type { Verdict } from "./text.ts";
@@ -28,10 +29,12 @@ function read(asked?: Asked): void {
   if (!asked) return;
   const { words } = asked;
   truth = asked.truth;
-  thought = { words, recording: record(model, words), from: words.length - 1, layer: 0 };
+  const { at, layer, head } = openSession().place;
+  thought = { words, recording: record(model, words), from: at ?? words.length - 1, layer: layer ?? 0, head };
+  // Without a layer from another page, start at the most interesting moment: when the answer takes the lead.
+  thought.layer = layer ?? Math.max(1, settlesAt(thought));
   buildStory(words, (from) => show({ from }));
-  // Start at the most interesting moment: the layer in which the answer takes the lead.
-  show({ layer: Math.max(1, settlesAt(thought)) });
+  draw();
 }
 
 /** Moves to another moment in the model's thinking, and draws it. */
@@ -39,6 +42,11 @@ function show(change: Partial<Thought>, keepPlaying = false): void {
   if (!keepPlaying) stop();
   thought = { ...thought, ...change };
   if (change.layer !== undefined && !("head" in change)) thought.head = undefined; // Every layer has its own heads.
+  savePlace({ at: thought.from, layer: thought.layer, head: thought.head });
+  draw();
+}
+
+function draw(): void {
   drawStory(thought);
   drawStages(thought);
   drawHeads(thought, (head) => show({ head }));

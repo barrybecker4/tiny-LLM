@@ -7,6 +7,7 @@ import { ROLES, type Findings, type Role } from "./findings.ts";
 import { guessCard, guessKey } from "./guesses.ts";
 import { carriersAt, isPerson, replacements, swapWord, type Swap } from "./news.ts";
 import { button, find, finding, labelOf, make, percent } from "./page.ts";
+import { openSession, savePlace } from "./session.ts";
 import { buildStory, miniStory, sentencesOf } from "./story.ts";
 import { shareTable } from "./table.ts";
 import { best, inkFor, mostSeen } from "./thought.ts";
@@ -35,19 +36,23 @@ function read(asked?: Asked): void {
   const story = words.slice(0, words.lastIndexOf(encode(".")[0])); // Changing the question itself is less interesting.
   const changes = [...story.keys()].reverse().flatMap((at) => replacements(words, at).map((option) => ({ at, ...option })))
     .filter((option) => option.answer !== answer);
-  const first = changes.find(({ word }) => words.includes(word)) ?? changes[0];
-  if (first) return change(first.at, first.word);
+  // If a name is selected on another page, change that one.
+  const { at: selected, layer } = openSession().place;
+  const here = changes.filter(({ at }) => at === selected);
+  const options = here.length > 0 ? here : changes;
+  const first = options.find(({ word }) => words.includes(word)) ?? options[0];
+  if (first) return change(first.at, first.word, layer);
   change(words.findIndex(isPerson));
 }
 
 /** Changes the name at a position, or only picks the position if there is no new name yet. */
-function change(at: number, name = words[at]): void {
+function change(at: number, name = words[at], startAt = 0): void {
   stop();
   carried = [];
-  stage = 0;
+  stage = startAt;
   const changed = swapWord(model, words, at, name);
   swap = changed;
-  buildStory(changed.words.after, (position) => change(position));
+  buildStory(changed.words.after, (position) => { savePlace({ at: position }); change(position); });
   document.querySelectorAll<HTMLButtonElement>("#story .word").forEach((word, i) => {
     word.disabled = !isPerson(words[i]);
     word.setAttribute("aria-pressed", String(i === at));
@@ -102,7 +107,7 @@ async function findCarriers(tested: Swap): Promise<void> {
 function drawJourney({ words: { after }, at }: Swap): void {
   find("journey-stages").replaceChildren(...STAGES.map((name, i) => {
     const amounts = carried[i];
-    const card = button("", () => { stop(); show(i); });
+    const card = button("", () => { stop(); go(i); });
     card.disabled = !amounts;
     card.append(make("strong", "", name), miniStory(after, amounts ?? new Float64Array(after.length), (word) => (word === at ? "from" : "")),
       make("small", "", amounts ? describe(after, amounts) : "Testing every word…"));
@@ -124,6 +129,12 @@ function show(i: number): void {
   drawJourney(swap);
 }
 
+/** Goes to a stage because someone asked for it, so the other pages go there, too. */
+function go(i: number): void {
+  if (carried[i]) savePlace({ layer: i, head: undefined });
+  show(i);
+}
+
 /** Says which words restore the original answer when we put their original numbers back. */
 function describe(numbers: number[], amounts: Float64Array): string {
   const sentences = sentencesOf(numbers);
@@ -142,11 +153,11 @@ function stop(): void {
 }
 
 function start(): void {
-  show(0);
+  go(0);
   play.textContent = "Stop";
   timer = setInterval(() => {
     if (!carried[stage + 1]) return; // Still testing.
-    show(stage + 1);
+    go(stage + 1);
     if (stage === STAGES.length - 1) stop();
   }, SECONDS_PER_STAGE * 1000);
 }
