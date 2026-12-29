@@ -22,7 +22,7 @@ import { writeInto } from "./writing.ts";
 
 const STORY = "Ann took the ball to the kitchen. Ann gave the ball to Bill. Bill went to the garden.";
 const QUESTION = "Where is the ball?";
-/** The copies of the model that the lesson shows, by how many stories they had read. */
+/** The copies of the model that the lesson shows, by how many stories they had practiced on. */
 const MOMENTS = [0, 2000, 5000, 40_000, 300_000];
 /** The two “Ann”s in the lesson story: first word, and the start of sentence 2. */
 const ANN_PAIR: [number, number] = [0, 8];
@@ -192,7 +192,7 @@ async function showMoment(i: number): Promise<void> {
   const milestone = (await milestones).find(({ practiced }) => practiced === MOMENTS[i])!;
   const young = await openCopy(milestone.practiced);
   if (Number(find<HTMLInputElement>("moment").value) !== i) return; // They have moved on.
-  find("moment-name").textContent = i === 0 ? "Before reading any stories" : `After reading ${MOMENTS[i].toLocaleString("en-US")} stories`;
+  find("moment-name").textContent = i === 0 ? "Before any practice" : `After practicing on ${MOMENTS[i].toLocaleString("en-US")} stories`;
   writeInto(find("young-story"), young, 3);
   const questions = [["Where is Bill?", "garden"], ["Who has the ball?", "Bill"], ["Where is the ball?", "garden"]];
   find("young-answers").replaceChildren(make("tbody", "", ...questions.map(([question, right]) => {

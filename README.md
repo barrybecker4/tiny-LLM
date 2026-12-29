@@ -142,7 +142,7 @@ because a single example may be luck.
 
 **Watch it learn.** Drag a slider to bring back the model as it was at any moment during training. It learns in stages:
 
-| Stories read | Proper sentences | Where is Ann? | Who has the ball? | Where is the ball? |
+| Stories practiced on | Proper sentences | Where is Ann? | Who has the ball? | Where is the ball? |
 |---|---|---|---|---|
 | 0 | 0% | 2.5% | 5.8% | 0.5% |
 | 2,000 | 20% | 13.5% | 13.0% | 15.5% |

@@ -155,10 +155,16 @@
       <h2>It learned by practicing</h2>
       <p>Where do those useful numbers come from? The model is a big pile of adjustable numbers — <strong>weights</strong> —
         <span data-number="weights">109,888</span> of them. The rows for words and positions are some of these adjustable numbers.
-        At first, they were random. Then it practiced on 300,000 short stories, and guessed every next word.</p>
-      <p>After every 8 stories, a program worked out for each weight: would raising it make the mistakes bigger or smaller? Then it
-        <strong>nudged</strong> each one a little in the better direction. That is all the teaching it ever got. After training, those
-        weights stay fixed for every new story.</p>
+        At first, they were random. Just looking at text doesn’t improve them. The model practiced on 300,000 short stories, and this is how:</p>
+      <ol class="training">
+        <li>The model guesses the next word at each point in a practice story.</li>
+        <li>We compare its guess with the word that actually comes next. The smaller the chance it gave the correct word, the bigger its
+          <strong>mistake</strong>. If the correct word is “garden”, giving it 5% is a bigger mistake than giving it 90%.</li>
+        <li>The model’s calculations show how each adjustable number affected that mistake. We slightly adjust all of these numbers in the
+          direction that should reduce it, then repeat. This is called <strong>training</strong>.</li>
+      </ol>
+      <p>In our training, it combines the mistakes from 8 stories before each adjustment. After training, those weights stay fixed for every new
+        story.</p>
       <div class="quiz">
         <p>Make a guess before you touch the slider. What does it learn last?</p>
         <button>To write proper sentences</button><button>To say where Bill is</button><button data-right>To say where the ball is</button>
@@ -179,7 +185,20 @@
         apple to Kim.”, especially early in training.</p>
       <h3>What it answers about our story</h3>
       <table class="counts" id="young-answers"></table>
+      <h3>What one adjustment does</h3>
+      <table class="counts one-nudge">
+        <caption>One real adjustment: we took the copy with 5,000 stories of practice, and let it practice only on the answer to one
+          question, “Where is the ball?” in the story about Ann and Bill. The correct word is “garden”.</caption>
+        <thead><tr><td></td><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">One of its adjustable numbers</th><td>0.156</td><td>0.158</td></tr>
+          <tr><th scope="row">Chance it gives “garden”</th><td>10%</td><td>27%</td></tr>
+        </tbody>
+      </table>
+      <p class="hint">Most of the other numbers moved a little, too. One adjustment that helps with this story can hurt with others, so training takes many
+        thousands of them.</p>
       <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/training.ts#train">See the code: practicing</a>
+        <a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/operations.ts#surprise">See the code: the mistake</a>
         <a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/learner.ts#Learner.nudge">See the code: the nudge</a></p>
     </div>
   </section>
@@ -342,7 +361,7 @@
             <tr><th scope="row">Layers</th><td>4</td><td>126</td></tr>
             <tr><th scope="row">Heads in each layer</th><td>8</td><td>128</td></tr>
             <tr><th scope="row">Words and pieces of words it knows</th><td>38</td><td>128,000</td></tr>
-            <tr><th scope="row">What it read</th><td>300,000 made-up stories</td><td>over 15 trillion words and pieces</td></tr>
+            <tr><th scope="row">What it practiced on</th><td>300,000 made-up stories</td><td>over 15 trillion words and pieces</td></tr>
           </tbody>
         </table>
         <p>If you counted one number every second, you would finish ours in about 30 hours. The other one would take you almost 13,000 years.</p>
@@ -350,9 +369,9 @@
       <div>
         <h3>What only the large one has</h3>
         <ul>
-          <li><strong>More training after the reading.</strong> People showed it what good answers look like, so that it follows instructions instead of just
+          <li><strong>More training afterward.</strong> People showed it what good answers look like, so that it follows instructions instead of just
             continuing a text.</li>
-          <li><strong>The real world.</strong> It read about nearly everything. Ours knows 10 people, 8 places and 8 things.</li>
+          <li><strong>The real world.</strong> It practiced on texts about nearly everything. Ours knows 10 people, 8 places and 8 things.</li>
         </ul>
       </div>
       <div>

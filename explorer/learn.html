@@ -22,7 +22,7 @@
     <a class="source" href="https://github.com/barrybecker4/tiny-LLM/tree/master/model">The model’s code: under 1,000 lines</a>
   </nav>
   <h1>Watch it learn</h1>
-  <p>This model started out with random numbers, and got better by reading stories. We saved copies of it along the way.
+  <p>This model started out with random numbers, and got better by practicing on stories. We saved copies of it along the way.
     Drag the slider to bring them back.</p>
 </header>
 
@@ -36,8 +36,36 @@
     <div id="skills" class="scroll"></div>
     <p id="measured" class="hint"></p>
     <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/training.ts#train">See the code: practicing</a>
+      <a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/operations.ts#surprise">See the code: the mistake</a>
       <a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/learner.ts#Learner.nudge">See the code: the nudge</a></p>
     <p id="stale" hidden>There are no findings for this model yet. To measure them, run: npm run experiments</p>
+  </section>
+
+  <section class="wide how" aria-labelledby="how-title">
+    <div>
+      <h2 id="how-title">How practice changes it</h2>
+      <ol class="training">
+        <li>The model guesses the next word at each point in a practice story.</li>
+        <li>We compare its guess with the word that actually comes next. The smaller the chance it gave the correct word, the bigger its
+          <strong>mistake</strong>. If the correct word is “garden”, giving it 5% is a bigger mistake than giving it 90%.</li>
+        <li>The model’s calculations show how each adjustable number affected that mistake. We slightly adjust all of these numbers in the
+          direction that should reduce it, then repeat. This is called <strong>training</strong>.</li>
+      </ol>
+      <p>In our training, it combines the mistakes from 8 stories before each adjustment.</p>
+    </div>
+    <div>
+      <table class="counts one-nudge">
+        <caption>One real adjustment: we took the copy with 5,000 stories of practice, and let it practice only on the answer to one
+          question, “Where is the ball?” in the story about Ann and Bill. The correct word is “garden”.</caption>
+        <thead><tr><td></td><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">One of its adjustable numbers</th><td>0.156</td><td>0.158</td></tr>
+          <tr><th scope="row">Chance it gives “garden”</th><td>10%</td><td>27%</td></tr>
+        </tbody>
+      </table>
+      <p class="hint">Most of the other numbers moved a little, too. One adjustment that helps with this story can hurt with others, so training takes many
+        thousands of them.</p>
+    </div>
   </section>
 
   <section aria-labelledby="writes-title">

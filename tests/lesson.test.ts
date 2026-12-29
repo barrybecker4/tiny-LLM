@@ -9,10 +9,12 @@ import { carriersAt, swapWord } from "../explorer/news.ts";
 import { freshNotes, writeUp } from "../explorer/notes.ts";
 import { switchOff } from "../explorer/parts.ts";
 import { bestGuesses, mostSeen, sharesOfHead, type Thought } from "../explorer/thought.ts";
+import { Learner } from "../model/learner.ts";
 import { record } from "../model/recorder.ts";
+import { USUAL_PLAN } from "../model/training.ts";
 import { decode, encode } from "../model/words.ts";
 import { PEOPLE } from "../model/world.ts";
-import { answer } from "../model/writer.ts";
+import { answer, chancesAfter } from "../model/writer.ts";
 
 const PROJECT = new URL("../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, PROJECT), "utf8");
@@ -76,6 +78,14 @@ test("a student's notes can be copied as text, even if they skipped things", () 
   assert.ok(!text.includes("First step"));
 });
 
+/** One element of a page, found by its class. */
+const pieceOf = (page: string, tag: string, name: string) => page.match(new RegExp(`<${tag} class="${name}">.*?</${tag}>`, "s"))![0];
+
+test("the lesson and Watch it learn explain training in the same words", () => {
+  const [lesson, learn] = ["explorer/lesson.html", "explorer/learn.html"].map(read);
+  for (const [tag, name] of [["ol", "training"], ["table", "counts one-nudge"]]) assert.equal(pieceOf(learn, tag, name), pieceOf(lesson, tag, name));
+});
+
 // The lesson states all of this in words, so it had better be true.
 test("the lesson tells the truth about its story", { skip: noModel }, () => {
   assert.ok(read("explorer/lesson.ts").includes(STORY) && read("explorer/lesson.ts").includes(QUESTION));
@@ -107,6 +117,20 @@ test("the lesson tells the truth about its story", { skip: noModel }, () => {
   assert.deepEqual(young(5000), ["kitchen", "Ann", "kitchen"]);
   assert.deepEqual(young(40_000), ["garden", "Bill", "kitchen"]);
   assert.deepEqual(young(300_000), ["garden", "Bill", "garden"]);
+
+  // One adjustment, on only this story and its answer
+  const copy = openTrained(readMilestones().find(({ practiced }) => practiced === 5000)!);
+  const [gardenWord] = encode("garden");
+  const measure = () => [copy.meanings.values[gardenWord * copy.shape.size + 2].toFixed(3), `${Math.round(chancesAfter(copy, words)[gardenWord] * 100)}%`];
+  const before = measure();
+  const untouched = copy.grids.map(({ values }) => values.slice());
+  copy.surpriseAt([...words, gardenWord], [...words.map(() => 0), 1]).findSlopes();
+  new Learner(copy.grids).nudge(USUAL_PLAN.stepSize);
+  const after = measure();
+  const changed = copy.grids.flatMap(({ values }, i) => [...values].map((value, j) => value !== untouched[i][j]));
+  assert.ok(changed.filter(Boolean).length > 0.8 * changed.length, "Most of the numbers should move");
+  const table = pieceOf(read("explorer/lesson.html"), "table", "counts one-nudge");
+  before.forEach((value, i) => assert.ok(table.includes(`<td>${value}</td><td>${after[i]}</td>`), `${value} became ${after[i]}`));
 
   // Words look back
   const looks = (from: number, { layer, head }: { layer: number; head: number }) => {

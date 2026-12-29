@@ -292,6 +292,16 @@ dd { margin: 0; }
 .line::before { content: attr(data-number); display: inline-block; width: 4ch; margin-right: 2ch; text-align: right; color: var(--quiet); opacity: .7; user-select: none; }
 .line i { font-style: normal; color: var(--plus); }
 
+/* How training works, in the lesson and on "Watch it learn" */
+.training { margin-top: 12px; padding-left: 24px; }
+.training li { margin-bottom: 8px; }
+.one-nudge caption { padding-bottom: 6px; text-align: left; }
+.one-nudge thead th { text-align: right; font-weight: 700; }
+.one-nudge :is(td, thead th) { padding-left: 14px; }
+.how { display: grid; grid-template-columns: 1.55fr 1fr; gap: 8px 48px; }
+.how .hint { margin-top: 10px; }
+@media (max-width: 860px) { .how { grid-template-columns: minmax(0, 1fr); } }
+
 /* The lesson */
 .lesson { display: block; }
 .flow {

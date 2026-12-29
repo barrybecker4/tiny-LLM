@@ -52,7 +52,7 @@ function show(i: number): void {
   const stories = practiced.toLocaleString("en-US");
   slider.value = String(i);
   slider.setAttribute("aria-valuetext", `${stories} stories`);
-  find("moment").textContent = practiced === 0 ? "Before reading any stories" : `After reading ${stories} stories`;
+  find("moment").textContent = practiced === 0 ? "Before any practice" : `After practicing on ${stories} stories`;
   find("story-so-far").textContent = CHAPTERS.findLast(([from]) => practiced >= from)![1];
   for (const table of document.querySelectorAll<HTMLTableElement>("#skills table")) markColumn(table, i);
   write();
@@ -137,7 +137,7 @@ function start(): void {
 slider.type = "range";
 slider.id = "snapshot";
 slider.max = String(milestones.length - 1);
-slider.setAttribute("aria-label", "How many stories the model has read");
+slider.setAttribute("aria-label", "How many stories the model has practiced on");
 slider.addEventListener("input", () => { stop(); show(Number(slider.value)); });
 play.addEventListener("click", () => (timer === undefined ? start() : stop()));
 find("another-text").addEventListener("click", () => { seed++; write(); });
@@ -145,7 +145,7 @@ find("another-text").addEventListener("click", () => { seed++; write(); });
 const columns = milestones.map(({ practiced }) => (practiced < 1000 ? String(practiced) : `${practiced / 1000}k`));
 const findings = await fetchFindings();
 const snapshotsMeasured = findings?.learning.snapshots ?? [];
-find("skills").append(shareTable("Stories read", columns, findings ? [
+find("skills").append(shareTable("Stories practiced on", columns, findings ? [
   { name: "Writes proper sentences", shares: snapshotsMeasured.map(({ proper }) => proper) },
   { name: "Answers with the right kind of word", shares: snapshotsMeasured.map(({ rightKind }) => rightKind) },
   ...Object.entries(EXAMPLES).map(([kind, name]) => ({ name, shares: snapshotsMeasured.map(({ right }) => right[kind as QuestionKind]) })),
