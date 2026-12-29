@@ -350,8 +350,17 @@ dd { margin: 0; }
 #you-first .slot .word { margin-top: 10px; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .choices button[aria-pressed="true"] { background: var(--ink); color: var(--page); }
-.number-row { display: grid; grid-template-columns: 168px minmax(0, 1fr); align-items: center; gap: 10px; margin-top: 6px; font-size: 14px; }
+.number-row { display: grid; grid-template-columns: 168px minmax(0, 1fr) 7.5rem; align-items: center; gap: 10px; margin-top: 6px; font-size: 14px; }
 .number-row svg { display: block; width: 100%; }
+.number-row .cell { cursor: pointer; }
+.number-row .cell:focus { outline: 2px solid var(--answer); outline-offset: 1px; }
+.number-row .cell-value { font-variant-numeric: tabular-nums; color: var(--quiet); font-size: 13px; }
+.sum .sample, .example { margin-top: 8px; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--quiet); }
+.example { padding: 8px 12px; border-left: 3px solid var(--marker); background: color-mix(in srgb, var(--marker) 12%, var(--page)); color: var(--ink); }
+#neighbors { margin-top: 16px; font-size: 15px; }
+#neighbors p { margin-top: 6px; }
+.row-trace { margin-top: 18px; }
+.row-trace .number-row { grid-template-columns: 168px minmax(0, 1fr) 7.5rem; }
 #next-words { max-width: 460px; margin-top: 8px; }
 #next-words .guess { font-size: 16px; line-height: 26px; }
 #next-word .top { margin-top: 26px; justify-content: start; flex-wrap: wrap; }
@@ -386,5 +395,6 @@ dd { margin: 0; }
   #steps { grid-template-columns: repeat(10, 1fr); gap: 4px; }
   #steps a { height: 28px; padding: 0; overflow: hidden; color: transparent; }
   #steps small { color: transparent; }
-  .number-row { grid-template-columns: 1fr; gap: 2px; }
+  .number-row, .row-trace .number-row { grid-template-columns: 1fr; gap: 2px; }
 }
+

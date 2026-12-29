@@ -24,21 +24,26 @@ const STORY = "Ann took the ball to the kitchen. Ann gave the ball to Bill. Bill
 const QUESTION = "Where is the ball?";
 /** The copies of the model that the lesson shows, by how many stories they had read. */
 const MOMENTS = [0, 2000, 5000, 40_000, 300_000];
+/** The two “Ann”s in the lesson story: first word, and the start of sentence 2. */
+const ANN_PAIR: [number, number] = [0, 8];
 
 const steps = [...document.querySelectorAll<HTMLElement>(".step")];
 const names = new Map(steps.map((step) => [step.id, step.dataset.name!]));
 const words = encode(`${STORY} ${QUESTION}`);
 const [ANN, BILL, GARDEN] = ["Ann", "Bill", "garden"].map((word) => encode(word)[0]);
 const garden = words.indexOf(GARDEN);
+const mark = words.length - 1;
 const model = await orExplain(fetchModel());
 const recording = record(model, words);
 const activity = watch(model, words);
 let notes = openNotes(steps[0].id);
+/** Which two story positions the numbers step is comparing. */
+let comparedPair: [number, number] = [...ANN_PAIR];
 
 /** What the picture of each step shows when a student gets there. `found` is whether they have found the right answer. */
 const PICTURES: Record<string, (found: boolean) => void> = {
   "you-first": () => plainStory(words),
-  "numbers": () => compareWords([0, 8]),
+  "numbers": () => compareWords(comparedPair),
   "next-word": () => guessAfter(0),
   "practice": () => showMoment(Number(find<HTMLInputElement>("moment").value)),
   "look-back": (found) => (found ? lookBack(NOTABLE.whoWentWhere, garden) : plainStory(words, false)),
@@ -61,24 +66,87 @@ function plainStory(numbers: number[], withQuestion = true, choose: (i: number) 
 
 /** Shows how the rows of two words start out. Clicking another word replaces the older of the two. */
 function compareWords(pair: [number, number]): void {
+  comparedPair = pair;
   const buttons = plainStory(words, true, (i) => { if (!pair.includes(i)) compareWords([pair[1], i]); });
   buttons.forEach((word, i) => word.setAttribute("aria-pressed", String(pair.includes(i))));
-  find("compared").replaceChildren(...[...pair].sort((a, b) => a - b).map((i) => make("div", "sum",
-    make("h3", "", `“${WORDS[words[i]]}” at position ${i + 1}`),
-    numberRow(`The word “${WORDS[words[i]]}”`, rowOf(activity.meaning, i)),
-    numberRow(`+ position ${i + 1}`, rowOf(activity.position, i)),
-    numberRow("= all it knows so far", rowOf(activity.rows[0], i)),
-  )));
+  find("compared").replaceChildren(...[...pair].sort((a, b) => a - b).map((i) => {
+    const word = rowOf(activity.meaning, i);
+    const position = rowOf(activity.position, i);
+    const sum = rowOf(activity.rows[0], i);
+    return make("div", "sum",
+      make("h3", "", `“${WORDS[words[i]]}” at position ${i + 1}`),
+      numberRow(`The word “${WORDS[words[i]]}”`, word),
+      numberRow(`+ position ${i + 1}`, position),
+      numberRow("= all it has so far", sum),
+      make("p", "sample", `First four numbers: ${sample(word)} + ${sample(position)} = ${sample(sum)}`),
+    );
+  }));
+  showNeighbors();
 }
 
-/** A row of numbers as colored cells. */
+/** Nearest word rows, measured on this trained model, to show that similar uses cluster. */
+function showNeighbors(): void {
+  const near = (word: string) => nearestWords(word, 5).map(({ word: other }) => `“${other}”`).join(", ");
+  find("neighbors").replaceChildren(
+    make("p", "", make("strong", "", "Nearest rows to “kitchen”: "), near("kitchen"), ". Those are other places."),
+    make("p", "", make("strong", "", "Nearest rows to “Ann”: "), near("Ann"), ". Those are other people."),
+  );
+}
+
+function nearestWords(word: string, count: number): { word: string; distance: number }[] {
+  const index = WORDS.indexOf(word);
+  const base = rowOf(model.meanings, index);
+  return WORDS.map((other, i) => {
+    const row = rowOf(model.meanings, i);
+    let total = 0;
+    for (let j = 0; j < base.length; j++) {
+      const delta = base[j] - row[j];
+      total += delta * delta;
+    }
+    return { word: other, distance: Math.sqrt(total) };
+  }).filter((each) => each.word !== word && !each.word.startsWith("<"))
+    .sort((a, b) => a.distance - b.distance).slice(0, count);
+}
+
+function sample(values: Float64Array, count = 4): string {
+  return `[${[...values].slice(0, count).map((value) => value.toFixed(2)).join(", ")}, …]`;
+}
+
+/** A row of numbers as colored cells. Hover, focus, or tap a cell to read its value. */
 function numberRow(label: string, values: Float64Array): HTMLElement {
+  const readout = make("span", "cell-value", "Hover a cell");
   const cells = [...values].map((value, i) => {
-    const cell = shape("rect", { x: i * 10, y: 0, width: 9, height: 16, rx: 1.5, class: "cell" });
+    const cell = shape("rect", {
+      x: i * 10, y: 0, width: 9, height: 16, rx: 1.5, class: "cell", tabindex: "0", role: "img",
+      "aria-label": `Number ${i + 1}: ${value.toFixed(2)}`,
+    });
     paint(cell, value, 3);
+    const show = () => { readout.textContent = `#${i + 1}: ${value.toFixed(2)}`; };
+    cell.addEventListener("pointerenter", show);
+    cell.addEventListener("focus", show);
+    cell.addEventListener("click", show);
     return cell;
   });
-  return make("div", "number-row", make("span", "", label), shape("svg", { viewBox: "0 0 640 16", "aria-hidden": "true" }, ...cells));
+  return make("div", "number-row", make("span", "", label), shape("svg", { viewBox: "0 0 640 16" }, ...cells), readout);
+}
+
+/** Reuses the colored rows so students can see garden’s numbers change after layers. */
+function showGardenRows(layer: number): void {
+  const after = layer * 2;
+  find("garden-rows").replaceChildren(
+    make("p", "", "This started as just the word and its position. Each layer adds information gathered from the story."),
+    numberRow("“garden” at the start", rowOf(activity.rows[0], garden)),
+    numberRow(`“garden” after layer ${layer}`, rowOf(activity.rows[after], garden)),
+  );
+}
+
+/** Follows the “?” row as layers update it toward next-word chances. */
+function showMarkRows(layer: number): void {
+  find("mark-rows").replaceChildren(
+    make("p", "", "The model’s answer comes from this row at “?”. Watch it change as layers add information."),
+    numberRow("“?” at the start", rowOf(activity.rows[0], mark)),
+    ...(layer > 0 ? [numberRow(`“?” after layer ${layer}`, rowOf(activity.rows[layer * 2], mark))] : []),
+  );
 }
 
 function guessAfter(at: number): void {
@@ -116,10 +184,12 @@ function lookBack(part: HeadPart, from: number): void {
   const thought: Thought = { words, recording, from, layer: part.layer + 1, head: part.head };
   buildStory(words, (i) => lookBack(part, i));
   drawStory(thought);
-  find("which-head").replaceChildren(...[NOTABLE.whoWentWhere, COLLECTOR].map((each) => choice(nameOf(each), each === part, () => lookBack(each, from))));
+  find("which-head").replaceChildren(...[NOTABLE.whoWentWhere, COLLECTOR].map((each) =>
+    choice(nameOf(each), each === part, () => lookBack(each, from))));
   const shares = sharesOfHead(thought, part.head);
   const [most] = mostSeen(shares, 1);
   find("looks-at").textContent = `“${WORDS[words[from]]}” looks most at ${most === from ? "itself" : nameWord(words, most)}: ${percent(shares[most])} of its attention.`;
+  showGardenRows(part.layer + 1);
 }
 
 function showLayer(layer: number): void {
@@ -127,6 +197,7 @@ function showLayer(layer: number): void {
   plainStory(words);
   drawStory(thought);
   drawStages(thought);
+  showMarkRows(layer);
 }
 
 /** Sends Ann to the garden instead of Bill, and finds out which word carries the news after each layer. */
@@ -252,6 +323,10 @@ function reveal(step: HTMLElement, chosen?: HTMLElement): void {
     option.classList.toggle("right", found && "right" in option.dataset);
     option.classList.toggle("first", option.textContent === guess?.text);
   }
+  // Every quiz response on this step refers to the two “Ann”s, so put that comparison back.
+  if (step.id === "numbers" && chosen && (comparedPair[0] !== ANN_PAIR[0] || comparedPair[1] !== ANN_PAIR[1])) {
+    compareWords(ANN_PAIR);
+  }
   const more = step.querySelector<HTMLElement>(".more");
   if (!more) return;
   more.hidden = !guess;
@@ -302,6 +377,7 @@ let texts = 0;
 find("write").addEventListener("click", () => {
   find("written-story").textContent = beginning(writeOn(model, "Ann", rollDice(createRandom(++texts))));
 });
+find("compare-anns").addEventListener("click", () => compareWords(ANN_PAIR));
 
 for (const name of ["explanation", "confusing"] as const) {
   const field = find<HTMLTextAreaElement>(name);

@@ -67,32 +67,38 @@
     <div class="tell">
       <h2>Words become numbers</h2>
       <p>To guess the next word after “?”, the model must calculate. It can’t use letters, so every word becomes numbers first.</p>
+      <p>The computer needs numbers to calculate. A single ID would tell Ann and Bill apart, but a <strong>list of 64 numbers</strong> gives the model
+        more room to record how words are used. Training makes words that are used in similar ways tend to have similar rows. No single number needs
+        to have its own meaning.</p>
       <p>There are two facts it needs for each piece of the story:</p>
       <ul>
-        <li><strong>Which word is it?</strong> The model has practiced on 38 words, counting the period and the question mark. Each of them has its own <strong>row
-          of 64 numbers</strong>.</li>
+        <li><strong>Which word is it?</strong> The model has practiced on 38 words, counting the period and the question mark. Each of them has its own row
+          of 64 numbers.</li>
         <li><strong>What is its position?</strong> Is it the 1st word of the text, the 2nd, or the 9th? Each position has a row of 64 numbers too — its
           <strong>position information</strong>. Order matters: “Ann gave the ball to Bill” is not the same as “Bill gave the ball to Ann”.</li>
       </ul>
-      <p>The model adds the two rows, number by number. Now a single row holds both facts.</p>
+      <p>The model adds the two rows, number by number. Now a single row holds both facts. Here is a simplified toy example of that add:</p>
+      <p class="example">word [0.2, −0.4] + position [0.5, 0.1] = [0.7, −0.3]</p>
       <p>That row is all it has to start with. At this stage, “Ann” has no information yet about what Ann did, or which words sit next to it. Later
-        steps will show how other words’ rows get mixed in.</p>
-      <p>Click any two words in the story to compare their rows.</p>
+        steps will keep following these same colored rows as attention and layers change them.</p>
+      <p>Two words are compared at a time. Clicking another word replaces the one you selected earlier.</p>
       <div class="quiz">
         <p>“Ann” is in this story twice. What is different the second time?</p>
         <button>The row for the word</button><button data-right>The row for its position</button><button>Nothing</button>
         <p class="why">Look at the top row of each “Ann” in the picture. They are the same, because it is the same word. So what is different?</p>
         <p class="why">The same word always gets the same row. Only the row for its position is different, so the sum is too.</p>
-        <p class="why">Compare the bottom rows in the picture, “all it knows so far”. They are not the same. Which of the two rows above them makes the difference?</p>
+        <p class="why">Compare the bottom rows in the picture, “all it has so far”. They are not the same. Which of the two rows above them makes the difference?</p>
       </div>
-      <p class="after">So the model can tell the two “Ann”s apart. But doesn’t adding mix everything up? It could, if the numbers were badly chosen. Nobody
-        chose them, though. The model found them by practicing, and it always practiced with the sum. So they became numbers that still work
-        after adding.</p>
+      <p class="after">So the model can tell the two “Ann”s apart. From the sum alone, we can’t always recover the two original rows. The later parts of the
+        model don’t need to separate them. During training, they learn to work with the sum, and the word and position rows adjust so that the sum helps
+        predict the next word.</p>
     </div>
     <div class="try">
       <div class="slot"></div>
+      <p class="choices"><button type="button" id="compare-anns">Compare the two “Ann”s</button></p>
       <div id="compared"></div>
-      <p class="hint">Green numbers are above 0, purple ones are below. The stronger the color, the bigger the number.</p>
+      <div id="neighbors"></div>
+      <p class="hint">Green numbers are above 0, purple ones are below. Hover, focus, or tap a cell to see its value. The stronger the color, the bigger the number.</p>
       <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/words.ts#encode">See the code: words to numbers</a>
         <a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/transformer.ts#Transformer.stages">See the code: adding the rows</a></p>
     </div>
@@ -130,8 +136,8 @@
     <div class="tell">
       <h2>It learned by practicing</h2>
       <p>Where do those useful numbers come from? The model is a big pile of adjustable numbers — <strong>weights</strong> —
-        <span data-number="weights">109,888</span> of them. At first, they were random. Then it practiced on 300,000 short
-        stories, and guessed every next word.</p>
+        <span data-number="weights">109,888</span> of them. The rows for words and positions are some of these adjustable numbers.
+        At first, they were random. Then it practiced on 300,000 short stories, and guessed every next word.</p>
       <p>After every 8 stories, a program worked out for each weight: would raising it make the mistakes bigger or smaller? Then it
         <strong>nudged</strong> each one a little in the better direction. That is all the teaching it ever got. After training, those
         weights stay fixed for every new story.</p>
@@ -182,6 +188,7 @@
       <div id="which-head" class="choices after" role="group" aria-label="Which head?"></div>
       <div class="slot"></div>
       <p id="looks-at" class="after" aria-live="polite"></p>
+      <div id="garden-rows" class="after row-trace"></div>
       <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/transformer.ts#Head.attention">See the code: where a head looks</a></p>
     </div>
   </section>
@@ -208,6 +215,7 @@
     <div class="try">
       <div class="slot"></div>
       <ol id="stages"></ol>
+      <div id="mark-rows" class="row-trace"></div>
       <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/transformer.ts#Layer.process">See the code: one layer</a>
         <a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/recorder.ts#record">See the code: asking early</a></p>
     </div>
@@ -225,7 +233,8 @@
         <p class="why">Ann is in the garden now. But does Ann still have the ball? Look at sentence 2.</p>
       </div>
       <div class="after">
-        <p>So the news about that one name must have reached the “?”. The pink marks show which word carries it after each layer.</p>
+        <p>So the news about that one name must have reached the “?” row. The pink marks show which word’s row carries it after each layer —
+          the same kind of colored row you met when words became numbers.</p>
         <p>You might expect the “?” to take your two steps: first find out who has the ball, then where that person is. But the news waits
           at “garden”, and the “?” collects it in layer 3. <strong>The place does the work in advance</strong>, before the question is even asked.</p>
         <p>We checked this on <span data-number="swaps">144</span> other stories, where we changed who gets the thing. After layer 2, the place where they went held
@@ -335,7 +344,7 @@
       <div id="ours" hidden>
         <h3>Did you mention these?</h3>
         <ol>
-          <li>The model turns words into numbers, and guesses the next word. Its answer is just that guess.</li>
+          <li>The model turns each word into a row of numbers, updates those rows through layers, and predicts the next word from the final “?” row. Its answer is just that guess.</li>
           <li>In layer 1, “garden” looks back and notes that Bill came there.</li>
           <li>In layer 2, “garden” looks back at the moment Bill got the ball. Now it knows that the ball is there, too.</li>
           <li>In layer 3, the “?” looks for the place with the ball, and finds “garden”.</li>

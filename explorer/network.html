@@ -72,7 +72,8 @@
       <div><dt>The guesses on the right</dt>
       <dd>What the model would predict if it stopped after that layer. Really, it answers only at the top.</dd></div>
       <div><dt>Be careful</dt>
-      <dd>None of the 64 numbers has a meaning of its own that we know of, and a detector may respond to several unrelated
+      <dd>No single number in the row has a meaning of its own that we know of. The whole row is what matters: it is the
+        model’s working memory at that position, reshaped by each layer. A detector may also respond to several unrelated
         things. To find out what a part is for, try <a href="surgery.html">brain surgery</a>.</dd></div>
     </dl>
   </section>
