@@ -49,7 +49,7 @@ const PICTURES: Record<string, (found: boolean) => void> = {
   "look-back": (found) => (found ? lookBack(NOTABLE.whoWentWhere, garden) : plainStory(words, false)),
   "layers": () => showLayer(1),
   "change": (found) => followNews(found),
-  "surgery": () => suspect(NOTABLE.onlyLooks),
+  "surgery": () => testHeads(NOTABLE.onlyLooks),
 };
 /** These pictures would give the answer away, so they only show everything once it is found. */
 const SPOILERS = ["look-back", "change"];
@@ -334,22 +334,42 @@ function describeCarriers(numbers: number[], amounts: Float64Array, changedAt: n
   return `Restoring the original numbers at ${carriers.join(" and ")} brings the chance of the original answer back.`;
 }
 
-/** Shows where a head of layer 3 looks from the question mark, and what happens without each of the two. */
-function suspect(part: HeadPart): void {
-  plainStory(words);
-  drawStory({ words, recording, from: words.length - 1, layer: part.layer + 1, head: part.head });
-  find("next").hidden = true;
+/** Which of the two layer-3 heads the student has switched off. */
+const offHeads = new Set<number>();
+
+/** Shows where a head looks from “?”, and lets the student switch heads off to update the answer live. */
+function testHeads(view: HeadPart): void {
   const both = [NOTABLE.onlyLooks, NOTABLE.secondStep];
-  find("suspects").replaceChildren(...both.map((each) => choice(nameOf(each), each === part, () => suspect(each))));
-  if (find("operated").childElementCount > 0) return;
-  const without = (each?: HeadPart) => findings?.surgery.parts.find(({ part }) => each && nameOf(part) === nameOf(each)) ?? undefined;
-  const patients: [string, Transformer, number | undefined][] = [
-    ["Every part working", model, findings?.surgery.whole["where is thing"]],
-    ...both.map((each): [string, Transformer, number | undefined] =>
-      [`Without head ${each.head + 1}`, switchOff(model, [each]), without(each)?.right["where is thing"]]),
-  ];
-  find("operated").replaceChildren(...patients.map(([title, patient, right]) => make("div", "", guessCard(title, best(chancesAfter(patient, words), 2)),
-    make("p", "", right === undefined ? "" : `Other stories: ${percent(right)} right`))));
+  plainStory(words);
+  drawStory({ words, recording, from: words.length - 1, layer: view.layer + 1, head: view.head });
+  find("suspects").replaceChildren(...both.map((each) =>
+    choice(`Head ${each.head + 1} looks`, each === view, () => testHeads(each))));
+  find("switches").replaceChildren(...both.map((each) => {
+    const off = offHeads.has(each.head);
+    const toggle = button(off ? `Restore head ${each.head + 1}` : `Switch off head ${each.head + 1}`, () => {
+      if (off) offHeads.delete(each.head);
+      else offHeads.add(each.head);
+      testHeads(view);
+    });
+    toggle.setAttribute("aria-pressed", String(off));
+    return toggle;
+  }));
+  const silenced = both.filter((each) => offHeads.has(each.head));
+  const patient = silenced.length > 0 ? switchOff(model, silenced) : model;
+  const now = best(chancesAfter(patient, words), 2);
+  find("next").hidden = false;
+  find("next").textContent = now[0].word;
+  const label = silenced.length === 0 ? "Nothing switched off"
+    : `With ${silenced.map((each) => `head ${each.head + 1}`).join(" and ")} off`;
+  const rightFor = (each?: HeadPart) =>
+    findings?.surgery.parts.find(({ part }) => each && nameOf(part) === nameOf(each))?.right["where is thing"];
+  const multi = silenced.length === 1 ? rightFor(silenced[0])
+    : silenced.length === 0 ? findings?.surgery.whole["where is thing"] : undefined;
+  find("operated").replaceChildren(
+    guessCard("Every part working", best(chancesAfter(model, words), 2)),
+    make("div", "", guessCard(label, now),
+      make("p", "", multi === undefined ? "" : `Other stories: ${percent(multi)} right`)),
+  );
 }
 
 function choice(text: string, pressed: boolean, choose: () => void): HTMLButtonElement {
@@ -516,6 +536,17 @@ for (const option of document.querySelectorAll<HTMLElement>("[data-after]")) {
 // On a narrow screen, the chart is further down the page.
 find("show-answer").addEventListener("click", () => find("answer-explained").scrollIntoView({ behavior: "smooth", block: "nearest" }));
 find("compare-anns").addEventListener("click", () => compareWords(ANN_PAIR));
+find("predict").addEventListener("click", (event) => {
+  const option = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-predict]");
+  if (!option) return;
+  for (const button of find("predict").querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", String(button === option));
+  }
+  find("predict-note").hidden = false;
+  find("predict-note").textContent = option.dataset.predict === "change"
+    ? "You predicted the answer will change. Switch head 3 off and check the guess on the right."
+    : "You predicted it will still say “garden”. Switch head 3 off and check the guess on the right.";
+});
 
 for (const name of ["explanation", "confusing"] as const) {
   const field = find<HTMLTextAreaElement>(name);

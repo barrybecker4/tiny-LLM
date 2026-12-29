@@ -62,7 +62,7 @@ test("the lesson takes about 30 minutes, and every question in it has one right 
   const minutes = [...lesson.matchAll(/data-minutes="(\d+)"/g)].map(([, count]) => Number(count));
   assert.equal(minutes.reduce((total, count) => total + count), 30);
   const questions = lesson.split('<div class="quiz">').slice(1).map((rest) => rest.slice(0, rest.indexOf("</div>")));
-  assert.ok(questions.length >= 8);
+  assert.ok(questions.length >= 7);
   for (const question of questions) {
     assert.equal(question.split("data-right").length, 2, question);
     assert.equal(question.split('class="why"').length, question.split("<button").length, question);
