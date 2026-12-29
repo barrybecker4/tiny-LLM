@@ -1,11 +1,11 @@
-// Runs the three experiments of the explorer on many stories, and saves what we found for its pages to show.
+// Runs the experiments of the explorer on many stories, and saves what we found for its pages to show.
 // Run "npm run experiments" again whenever the trained model changes. It takes about 10 minutes on 4 cores.
-// To measure only one of them again: npm run experiments learning (or surgery, or news)
+// To measure only one of them again: npm run experiments learning (or surgery, news, or handover)
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
-import { NOTABLE, roleOf, ROLES, type Findings, type PerKind, type Role } from "../explorer/findings.ts";
+import { COLLECTOR, NOTABLE, roleOf, ROLES, STOPS, type Findings, type PerKind, type Role, type Stop } from "../explorer/findings.ts";
 import { isRightKind, judge } from "../explorer/grammar.ts";
 import { carriersAt, isPerson, replacements, swapWord } from "../explorer/news.ts";
 import { partsOf, repeatAverage, switchOff } from "../explorer/parts.ts";
@@ -18,14 +18,14 @@ import { answer, likeliest, rollDice, writeOn } from "../model/writer.ts";
 import { openTrained, readMilestones, TRAINED } from "./trained.ts";
 
 const SHARES = 24; // The work is cut into equal shares, so that several processor cores can help.
-const PER_SHARE = { texts: 2, stories: 25, operations: 50, swaps: 8 };
+const PER_SHARE = { texts: 2, stories: 25, operations: 50, swaps: 8, handovers: 6 };
 
 /** Everything we measure is counted under a name. That makes it easy to add up what the helpers found. */
 type Tally = Record<string, number>;
 const count = (tally: Tally, name: string, amount: number | boolean = 1) => (tally[name] = (tally[name] ?? 0) + Number(amount));
 
 const milestones = readMilestones();
-const LABS = { learning: watchItLearn, surgery: doSurgery, news: followNews };
+const LABS = { learning: watchItLearn, surgery: doSurgery, news: followNews, handover: followHandover };
 
 /** 1. How well does each snapshot write, and does it know what kind of word the answer must be? */
 function watchItLearn(random: Random, tally: Tally): void {
@@ -98,6 +98,34 @@ function followNews(random: Random, tally: Tally): void {
   }
 }
 
+/**
+ * 4. The same for the hardest case: a thing is handed over, and then carried off. We change who receives it, so the
+ * news is about who has the thing. Which words carry that news until the model says where the thing is?
+ */
+function followHandover(random: Random, tally: Tally): void {
+  const model = openTrained();
+  const isMove = (word: number) => ["went", "took"].includes(WORDS[word]);
+  for (let done = 0; done < PER_SHARE.handovers;) {
+    const story = writeStory(random, "test");
+    if (story.kind !== "where is thing") continue;
+    const words = encode(`${story.text} ${story.question}`);
+    const thing = words.at(-2)!;
+    const at = words.findLastIndex((_, i) => WORDS[words[i - 4]] === "gave" && words[i - 2] === thing);
+    const leaves = words.findLastIndex((word, i) => at >= 0 && i > at && word === words[at] && isMove(words[i + 1]));
+    if (leaves < 0) continue;
+    const place = words.indexOf(encode(".")[0], leaves) - 1;
+    const options = replacements(words, at).filter(({ answer }) => answer !== story.answer);
+    if (options.length === 0) continue;
+    const chosen = pick(random, options);
+    const swap = swapWord(model, words, at, chosen.word);
+    if (decode([swap.answers.before]) !== story.answer || decode([swap.answers.after]) !== chosen.answer) continue;
+    const stopOf = (i: number): Stop => (i === at ? STOPS[0] : i === place ? STOPS[1] : i === words.length - 1 ? STOPS[3] : STOPS[2]);
+    swap.stages.after.forEach((_, stage) => carriersAt(swap, stage).forEach((share, i) => count(tally, `${stopOf(i)} ${stage}`, share)));
+    count(tally, "looks back", record(model, words).attention[COLLECTOR.layer][COLLECTOR.head].values[place * words.length + at]);
+    done++;
+  }
+}
+
 /** Shares the work of one experiment among some helpers, and adds up what they found. */
 async function measure(lab: keyof typeof LABS): Promise<Tally> {
   const total: Tally = {};
@@ -144,6 +172,12 @@ const SUMMARIES: { [Lab in keyof typeof LABS]: (tally: Tally) => Findings[Lab] }
     ])) as Record<Role, number[]>);
     return { carried, swaps };
   },
+  handover: (tally) => {
+    const swaps = SHARES * PER_SHARE.handovers;
+    const stages = [...openTrained().layers.keys(), openTrained().layers.length];
+    const carried = Object.fromEntries(STOPS.map((stop) => [stop, stages.map((stage) => round((tally[`${stop} ${stage}`] ?? 0) / swaps))])) as Record<Stop, number[]>;
+    return { carried, looksBack: round(tally["looks back"] / swaps), swaps };
+  },
 };
 
 function round(share: number): number {
@@ -158,7 +192,7 @@ if (isMainThread) {
   const { file } = milestones.at(-1)!;
   if (only && findings.file !== file) throw new Error("The trained model has changed, so measure everything again: npm run experiments");
   findings.file = file;
-  for (const lab of only ? [only] : (["learning", "surgery", "news"] as const)) {
+  for (const lab of only ? [only] : (["learning", "surgery", "news", "handover"] as const)) {
     console.log(`  Measuring: ${lab}. This takes a few minutes.`);
     Object.assign(findings, { [lab]: SUMMARIES[lab](await measure(lab)) });
   }

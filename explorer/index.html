@@ -3,14 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>Follow a thought</title>
+<meta name="description" content="Ask a tiny language model a question about a story, and watch it look back through the story until it knows the answer.">
 <meta name="viewport" content="width=device-width">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23ffc628'/%3E%3Cpath d='M4 11q4-9 8 0' fill='none' stroke='%231b1c20' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="main.ts"></script>
+<script type="module" src="code.ts"></script>
 </head>
 <body>
 <header>
   <nav aria-label="Pages">
+    <a href="lesson.html">Take the lesson</a>
     <a href="index.html" aria-current="page">Follow a thought</a>
     <a href="network.html">See the network</a>
     <a href="learn.html">Watch it learn</a>
@@ -30,6 +33,7 @@
     <div id="story"></div>
     <p class="hint">Click any word to look from there. Or use the arrow keys: left and right change the word, up and
       down change the layer.</p>
+    <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/transformer.ts#Head.attention">See the code: where a head looks</a></p>
   </section>
 
   <section class="ladder" aria-labelledby="guess-title">
@@ -39,6 +43,7 @@
     </div>
     <ol id="stages"></ol>
     <p id="verdict"></p>
+    <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/recorder.ts#record">See the code: guessing early</a></p>
   </section>
 
   <section class="heads" aria-labelledby="heads-title">

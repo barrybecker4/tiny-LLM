@@ -146,7 +146,7 @@ function start(): void {
 }
 
 /** The conclusions are ours, but every number comes from the measurements. */
-function drawFindings({ news: { carried, swaps } }: Findings): void {
+function drawFindings({ news: { carried, swaps }, handover }: Findings): void {
   const [PLACE, TO, MARK]: Role[] = ["the place in its sentence", "“to” in its sentence", "the question mark"];
   const { "where is person": person, "who has thing": holder, "where is thing": thing } = carried;
   const table = (shares: Record<Role, number[]>) => shareTable("After layer", ["none", ...model.layers.map((_, i) => String(i + 1))],
@@ -161,7 +161,9 @@ function drawFindings({ news: { carried, swaps } }: Findings): void {
       + "Nobody told the model to keep notes there. But at that word, it has just read who took what.", table(holder)),
     finding("Where is the ball? The news has to wait", `This question takes two steps. After layer 2, the place still carries `
       + `${percent(thing[PLACE][2])} of the news, and the “?” ${percent(thing[MARK][2])}. The “?” gets it in layer 3, one layer `
-      + `later than for the other questions. First, it has to find out who has the ball.`, table(thing)),
+      + `later than for the other questions. By then, the place has found out what was brought there: when we change who gets the `
+      + `ball, ${percent(handover.carried["the place they go to"][2])} of that news is at the place they go to after layer 2, and the “?” has `
+      + `none of it yet.`, table(thing)),
   );
   find("measured").textContent = `Each table shows the average of ${swaps} changed stories. In each one, we changed who did `
       + `something, the answer changed, and the model got both `

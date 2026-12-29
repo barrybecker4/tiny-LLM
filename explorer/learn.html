@@ -3,14 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>Watch it learn</title>
+<meta name="description" content="Bring back a tiny language model as it was at any moment while it learned, from gibberish to right answers.">
 <meta name="viewport" content="width=device-width">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23ffc628'/%3E%3Cpath d='M4 11q4-9 8 0' fill='none' stroke='%231b1c20' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="learn.ts"></script>
+<script type="module" src="code.ts"></script>
 </head>
 <body>
 <header>
   <nav aria-label="Pages">
+    <a href="lesson.html">Take the lesson</a>
     <a href="index.html">Follow a thought</a>
     <a href="network.html">See the network</a>
     <a href="learn.html" aria-current="page">Watch it learn</a>
@@ -31,6 +34,8 @@
     <p id="story-so-far" aria-live="polite"></p>
     <div id="skills" class="scroll"></div>
     <p id="measured" class="hint"></p>
+    <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/training.ts#train">See the code: practicing</a>
+      <a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/learner.ts#Learner.nudge">See the code: the nudge</a></p>
     <p id="stale" hidden>There are no findings for this model yet. To measure them, run: npm run experiments</p>
   </section>
 
@@ -41,6 +46,7 @@
     </div>
     <p>We give it one name. It makes up all the rest, one word at a time.</p>
     <div id="written"></div>
+    <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/writer.ts#writeOn">See the code: writing</a></p>
     <p class="hint"><span class="improper">Underlined</span> sentences aren’t proper ones. The others are, but that
       doesn’t mean they are possible: people may give away things they don’t have.</p>
   </section>

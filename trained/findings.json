@@ -758,5 +758,39 @@
    }
   },
   "swaps": 192
+ },
+ "handover": {
+  "carried": {
+   "who receives it": [
+    1,
+    0.086,
+    0,
+    0,
+    0
+   ],
+   "the place they go to": [
+    0,
+    0,
+    0.982,
+    0.001,
+    0
+   ],
+   "any other word": [
+    0,
+    0.131,
+    0.036,
+    0.001,
+    0
+   ],
+   "the question mark": [
+    0,
+    0,
+    0,
+    0.976,
+    1
+   ]
+  },
+  "looksBack": 0.872,
+  "swaps": 144
  }
 }

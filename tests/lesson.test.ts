@@ -1,0 +1,133 @@
+import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+import { openTrained, readMilestones, TRAINED } from "../demos/trained.ts";
+import { buildSite, linksIn } from "../explorer/build.ts";
+import { findCode } from "../explorer/excerpt.ts";
+import { COLLECTOR, NOTABLE, type Findings } from "../explorer/findings.ts";
+import { carriersAt, swapWord } from "../explorer/news.ts";
+import { freshNotes, writeUp } from "../explorer/notes.ts";
+import { switchOff } from "../explorer/parts.ts";
+import { bestGuesses, mostSeen, sharesOfHead, type Thought } from "../explorer/thought.ts";
+import { record } from "../model/recorder.ts";
+import { decode, encode } from "../model/words.ts";
+import { answer } from "../model/writer.ts";
+
+const PROJECT = new URL("../", import.meta.url);
+const read = (path: string) => readFileSync(new URL(path, PROJECT), "utf8");
+const noModel = !existsSync(new URL("milestones.json", TRAINED)) && "there is no trained model yet: npm run train";
+const STORY = "Ann took the ball to the kitchen. Ann gave the ball to Bill. Bill went to the garden.";
+const QUESTION = "Where is the ball?";
+
+test("every page links to the code behind it, and every link leads to a whole piece of code", () => {
+  for (const page of readdirSync(new URL("explorer/", PROJECT)).filter((name) => name.endsWith(".html"))) {
+    const links = [...read(`explorer/${page}`).matchAll(/class="code" href="[^"]+\/blob\/master\/([^"#]+)#([^"]+)"/g)];
+    assert.ok(links.length > 0, `${page} shows no code`);
+    for (const [, file, name] of links) {
+      const source = read(file);
+      const code = findCode(source, name);
+      assert.ok(code, `${page}: there is no ${name} in ${file}`);
+      const text = code.lines.join("\n");
+      assert.ok(text.includes(name.split(".").at(-1)!) && code.lines.length < 60);
+      assert.equal(text.split("{").length, text.split("}").length, `${name} is cut off`);
+      const indent = name.includes(".") ? "  " : "";
+      assert.equal(source.split("\n")[code.first - 1], indent + code.lines[0]);
+      assert.equal(source.split("\n")[code.last - 1], indent + code.lines.at(-1));
+    }
+  }
+  assert.equal(findCode(read("model/transformer.ts"), "Head.missing"), undefined);
+});
+
+test("the website has every file it needs, and no code that a browser can't read", { skip: noModel }, () => {
+  const site = buildSite();
+  for (const [name, content] of site) {
+    if (name.startsWith("source/")) continue;
+    assert.ok(!name.endsWith(".ts"), name);
+    if (name.endsWith(".js")) assert.doesNotMatch(content, /(from|import)\s*"[^"]+\.ts"/, name);
+    for (const link of linksIn(content)) {
+      const path = new URL(link, `http://localhost/${name}`).pathname.slice(1);
+      assert.ok(site.has(path), `${name} needs ${path}`);
+    }
+  }
+  for (const name of ["index.html", "lesson.html", "explorer/lesson.js", "trained/findings.json", "source/model/transformer.ts.txt"]) assert.ok(site.has(name), name);
+  for (const { file } of readMilestones()) assert.ok(site.has(`trained/${file}`));
+});
+
+test("the lesson takes about 30 minutes, and every question in it has one right answer", () => {
+  const lesson = read("explorer/lesson.html");
+  const minutes = [...lesson.matchAll(/data-minutes="(\d+)"/g)].map(([, count]) => Number(count));
+  assert.equal(minutes.reduce((total, count) => total + count), 30);
+  const questions = lesson.split('<div class="quiz">').slice(1).map((rest) => rest.slice(0, rest.indexOf("</div>")));
+  assert.ok(questions.length >= 8);
+  for (const question of questions) {
+    assert.equal(question.split("data-right").length, 2, question);
+    assert.ok(question.includes('class="why"'), question);
+  }
+});
+
+test("a student's notes can be copied as text, even if they skipped things", () => {
+  const steps = new Map([["one", "First step"], ["two", "Second step"]]);
+  const notes = freshNotes("one");
+  assert.ok(writeUp(notes, steps).includes("(nothing yet)"));
+  const text = writeUp({ ...notes, started: 0, finished: 32 * 60_000, explanation: "It looks back.", answers: { two: { text: "Bill", right: true } } }, steps);
+  assert.ok(text.includes("It looks back.") && text.includes("- Second step: Bill (right)") && text.includes("32 minutes"));
+  assert.ok(!text.includes("First step"));
+});
+
+// The lesson states all of this in words, so it had better be true.
+test("the lesson tells the truth about its story", { skip: noModel }, () => {
+  assert.ok(read("explorer/lesson.ts").includes(STORY) && read("explorer/lesson.ts").includes(QUESTION));
+  const model = openTrained();
+  const words = encode(`${STORY} ${QUESTION}`);
+  const last = words.length - 1;
+  const place = (word: string) => words.indexOf(encode(word)[0]);
+  const recording = record(model, words);
+  const thoughtAt = (from: number, layer = 4): Thought => ({ words, recording, from, layer });
+
+  // Guess the next word
+  const chanceAfter = (at: number) => bestGuesses(thoughtAt(at), 4, 1)[0].chance;
+  assert.ok(chanceAfter(place("went")) > 0.99 && chanceAfter(place("Ann")) < 0.6 && chanceAfter(place("garden") - 1) < 0.2);
+
+  // Practice
+  const young = (practiced: number) => {
+    const copy = openTrained(readMilestones().find((milestone) => milestone.practiced === practiced)!);
+    return ["Where is Bill?", "Who has the ball?", QUESTION].map((question) => answer(copy, STORY, question));
+  };
+  assert.deepEqual(young(40_000), ["garden", "Bill", "kitchen"]);
+  assert.deepEqual(young(300_000), ["garden", "Bill", "garden"]);
+
+  // Words look back
+  const looks = (from: number, { layer, head }: { layer: number; head: number }) => {
+    const shares = sharesOfHead(thoughtAt(from, layer + 1), head);
+    const [most] = mostSeen(shares, 1);
+    return { most, share: shares[most] };
+  };
+  const [firstBill, secondBill] = [place("Bill"), words.lastIndexOf(encode("Bill")[0])];
+  assert.equal(looks(place("garden"), NOTABLE.whoWentWhere).most, secondBill);
+  assert.equal(looks(place("kitchen"), NOTABLE.whoWentWhere).most, 0);
+  assert.equal(looks(place("garden"), COLLECTOR).most, firstBill);
+
+  // Layer by layer
+  const answers = [0, 1, 2, 3, 4].map((layer) => bestGuesses(thoughtAt(last), layer, 1)[0].word);
+  assert.deepEqual(answers, ["kitchen", "kitchen", "kitchen", "garden", "garden"]);
+
+  // Change the story
+  const swap = swapWord(model, words, secondBill, encode("Ann")[0]);
+  assert.equal(decode([swap.answers.after]), "kitchen");
+  const carriers = swap.stages.after.map((_, stage) => mostSeen(carriersAt(swap, stage), 1)[0]);
+  assert.deepEqual(carriers, [secondBill, place("garden"), place("garden"), last, last]);
+
+  // Test the clue
+  const [onlyLooks, secondStep] = [NOTABLE.onlyLooks, NOTABLE.secondStep].map((part) => ({
+    ...looks(last, part), answer: answer(switchOff(model, [part]), STORY, QUESTION),
+  }));
+  assert.ok(onlyLooks.most === place("garden") && secondStep.most === place("garden") && onlyLooks.share > secondStep.share);
+  assert.equal(onlyLooks.answer, "garden");
+  assert.equal(secondStep.answer, "kitchen");
+});
+
+test("on many stories, a place finds out what was brought there before the question mark does", { skip: noModel }, () => {
+  const { handover } = JSON.parse(read("trained/findings.json")) as Findings;
+  assert.ok(handover.carried["the place they go to"][2] > 0.9 && handover.carried["the question mark"][2] < 0.05);
+  assert.ok(handover.carried["the question mark"][3] > 0.9 && handover.looksBack > 0.8);
+});

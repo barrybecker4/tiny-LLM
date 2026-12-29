@@ -32,6 +32,8 @@ export function buildStory(numbers: readonly number[], choose: (position: number
   });
   const lines = sentencesOf(numbers).map((sentence) => make("div", "sentence", ...sentence.map((i) => words[i])));
   lines.at(-1)!.append(next);
+  shown = undefined; // The lines belonged to the text before this one.
+  beams.replaceChildren();
   story.replaceChildren(beams, ...lines);
 }
 

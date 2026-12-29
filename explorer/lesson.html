@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How does it find the ball?</title>
+<meta name="description" content="A 30-minute lesson for high school students. Open up a tiny language model that really works, and find out how it answers a question.">
+<meta name="viewport" content="width=device-width">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23ffc628'/%3E%3Cpath d='M4 11q4-9 8 0' fill='none' stroke='%231b1c20' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="lesson.ts"></script>
+<script type="module" src="code.ts"></script>
+</head>
+<body>
+<header>
+  <nav aria-label="Pages">
+    <a href="lesson.html" aria-current="page">Take the lesson</a>
+    <a href="index.html">Follow a thought</a>
+    <a href="network.html">See the network</a>
+    <a href="learn.html">Watch it learn</a>
+    <a href="surgery.html">Brain surgery</a>
+    <a href="swap.html">Change the story</a>
+  </nav>
+  <h1>How does it find the ball?</h1>
+  <p>Large chatbots are too big to see through. So here is a tiny language model, built from the same kinds of parts, that is small
+    enough to take apart. In about 30 minutes, you’ll be able to explain how it finds an answer.</p>
+</header>
+
+<main id="lab" class="lesson" hidden>
+  <ol id="steps"></ol>
+
+  <!-- To change what the lesson says, change it here. lesson.ts only runs the pictures and the questions. The first button
+       with "data-right" is the right answer. What has the class "after" appears once a student has answered. -->
+
+  <section class="step" id="you-first" data-name="You go first" data-minutes="2">
+    <div class="tell">
+      <h2>You go first</h2>
+      <p>Read the story and answer its question.</p>
+      <div class="quiz">
+        <p>Where is the ball?</p>
+        <button>kitchen</button><button data-right>garden</button><button>nobody knows</button>
+        <p class="why">Ann gave the ball to Bill, and Bill took it along when he went to the garden.</p>
+      </div>
+      <div class="after">
+        <p>Look at what you just did. No sentence says that the ball is in the garden. You had to take <strong>two steps</strong>:
+          who has the ball, and where is that person?</p>
+        <p>The model you are about to meet gets questions like this right about 97 times out of 100, on stories it has never seen.
+          But nobody told it about the two steps. How does it do that? That is what you’ll find out.</p>
+      </div>
+    </div>
+    <div class="try"><div class="slot"><div id="story"></div></div></div>
+  </section>
+
+  <section class="step" id="numbers" data-name="Words become numbers" data-minutes="3">
+    <div class="tell">
+      <h2>Words become numbers</h2>
+      <p>A model can’t read. It can only calculate, so every word has to become numbers first.</p>
+      <p>The model knows 38 words, counting the period and the question mark. For each one, it has a <strong>row of 64 numbers</strong>. For
+        each place in the text, it has another row. It adds the two, and that is where all its thinking starts.</p>
+      <p>Click any two words to compare them.</p>
+      <div class="quiz">
+        <p>“Ann” is in this story twice. What is different the second time?</p>
+        <button>The row for the word</button><button data-right>The row for its position</button><button>Nothing</button>
+        <p class="why">The same word always gets the same row. Only the row for its position is different, so the sum is too.</p>
+      </div>
+      <p class="after">That matters. Without positions, “Ann gave the ball to Bill” and “Bill gave the ball to Ann” would be the same
+        pile of words.</p>
+    </div>
+    <div class="try">
+      <div class="slot"></div>
+      <div id="compared"></div>
+      <p class="hint">Green numbers are above 0, purple ones are below. The stronger the color, the bigger the number.</p>
+      <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/words.ts#encode">See the code: words to numbers</a>
+        <a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/transformer.ts#Transformer.stages">See the code: adding the rows</a></p>
+    </div>
+  </section>
+
+  <section class="step" id="next-word" data-name="Guess the next word" data-minutes="3">
+    <div class="tell">
+      <h2>It only does one thing: guess the next word</h2>
+      <p>After every word, the model gives a chance to each of its 38 words: how likely is it to come next? It can’t do anything else.
+        Click a few words to see its guesses.</p>
+      <div class="quiz">
+        <p>After which of these words can it be almost certain?</p>
+        <button>Ann</button><button data-right>went</button><button>the, in “to the”</button>
+        <p class="why">In this world, “went” is always followed by “to”. But nobody knows what Ann will do, or where someone will go. So
+          there it spreads its chances.</p>
+      </div>
+      <div class="after">
+        <p>Now click the “?” at the end. The likeliest word after that question is its answer. So <strong>answering is guessing the next
+          word</strong>, too.</p>
+        <p>To write a whole story, it picks a next word, adds it to the text, and guesses again. Large chatbots write their answers in the same way.</p>
+      </div>
+    </div>
+    <div class="try">
+      <div class="slot"></div>
+      <h3 id="after-word"></h3>
+      <div id="next-words"></div>
+      <p class="top"><strong>Give it one word, “Ann”, and let it go on:</strong> <button id="write">Write a story</button></p>
+      <p id="written-story" aria-live="polite"></p>
+      <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/writer.ts#writeOn">See the code: writing</a></p>
+    </div>
+  </section>
+
+  <section class="step" id="practice" data-name="Practice" data-minutes="3">
+    <div class="tell">
+      <h2>It learned by practicing</h2>
+      <p>The model is a big pile of adjustable numbers, <span data-number="weights">109,888</span> of them. At first, they were random. Then it read 300,000 short
+        stories, and guessed every next word.</p>
+      <p>After every 8 stories, a program worked out for each number: would raising it make the mistakes bigger or smaller? Then it
+        <strong>nudged</strong> each one a little in the better direction. That is all the teaching it ever got.</p>
+      <div class="quiz">
+        <p>Make a guess before you touch the slider. What does it learn last?</p>
+        <button>To write proper sentences</button><button>To say where Bill is</button><button data-right>To say where the ball is</button>
+        <p class="why">Drag the slider to see it happen. Grammar comes first. Then come the questions that take one step, and last
+          the one that takes two.</p>
+      </div>
+      <p class="after">We saved copies of the model along the way, so you really are looking at its younger selves. After 40,000 stories, it knows that Bill
+        has the ball and that he is in the garden. But it still looks for the ball in the kitchen!</p>
+    </div>
+    <div class="try">
+      <label for="moment" id="moment-name"></label>
+      <input type="range" id="moment" min="0">
+      <h3>What it writes after “Ann”</h3>
+      <p id="young-story"></p>
+      <h3>What it answers about our story</h3>
+      <table class="counts" id="young-answers"></table>
+      <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/training.ts#train">See the code: practicing</a>
+        <a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/learner.ts#Learner.nudge">See the code: the nudge</a></p>
+    </div>
+  </section>
+
+  <section class="step" id="look-back" data-name="Words look back" data-minutes="4">
+    <div class="tell">
+      <h2>Words look back</h2>
+      <p>On its own, the word “garden” knows nothing about Bill. To find out more, it looks back at earlier words and collects
+        information from them. This is called <strong>attention</strong>. A word can never look ahead.</p>
+      <div class="quiz">
+        <p>You are the word “garden” in “Bill went to the garden”. Which word would you look at, to be useful later?</p>
+        <button data-right>Bill</button><button>went</button><button>the</button>
+        <p class="why">Now the picture shows where the model looks. It found the same trick by itself: “garden” makes a note that Bill is there.</p>
+      </div>
+      <div class="after">
+        <p>The part of the model that does this is called a <strong>head</strong>. It has 32 of them: 8 in each of its 4 layers. Each head
+          looks for something else. Click “kitchen” to see that this one does the same for Ann.</p>
+        <p>Now switch to the other head and click “garden” again. It works one layer later, so “garden” already knows that Bill came. It looks at
+          “Bill” in sentence 2, the moment when he got the ball. Now it can add to its note: <strong>the ball is here, too</strong>.</p>
+      </div>
+    </div>
+    <div class="try">
+      <div id="which-head" class="choices after" role="group" aria-label="Which head?"></div>
+      <div class="slot"></div>
+      <p id="looks-at" class="after" aria-live="polite"></p>
+      <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/transformer.ts#Head.attention">See the code: where a head looks</a></p>
+    </div>
+  </section>
+
+  <section class="step" id="layers" data-name="Layer by layer" data-minutes="4">
+    <div class="tell">
+      <h2>The answer takes shape</h2>
+      <p>The model thinks in 4 rounds, called <strong>layers</strong>. In each one, every word looks back, and then processes what it found.</p>
+      <p>The answer has to come from the last word, “?”. So we ask it after every layer: if you had to answer now, what would you say? Click the layers one by
+        one.</p>
+      <div class="quiz">
+        <p>For two layers, it says “kitchen”. What makes that a tempting mistake?</p>
+        <button>The kitchen is the last place in the story</button><button data-right>It’s the only place in a sentence with the ball</button>
+        <button>It has never seen the word “garden”</button>
+        <p class="why">“Ann took the ball to the kitchen” is the only sentence that has both a ball and a place. If you don’t follow the story
+          any further, that is a good guess.</p>
+      </div>
+      <p class="after">In layer 3, the “?” looks at “garden”. By then, “garden” has made its note about the ball. So the answer changes, and stays.
+        To see all the parts at work, open <a href="network.html">See the network</a> later.</p>
+    </div>
+    <div class="try">
+      <div class="slot"></div>
+      <ol id="stages"></ol>
+      <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/transformer.ts#Layer.process">See the code: one layer</a>
+        <a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/model/recorder.ts#record">See the code: asking early</a></p>
+    </div>
+  </section>
+
+  <section class="step" id="change" data-name="Change the story" data-minutes="3">
+    <div class="tell">
+      <h2>Change one word</h2>
+      <p>Is it really following the story, or did it get lucky? Let’s change one name. Now <strong>Ann</strong> goes to the garden, and Bill stays where he is.</p>
+      <div class="quiz">
+        <p>Where is the ball now?</p>
+        <button data-right>kitchen</button><button>garden</button>
+        <p class="why">Bill has the ball, and he is still in the kitchen. The model’s answer changes, too.</p>
+      </div>
+      <div class="after">
+        <p>So the news about that one name must have reached the “?”. The pink marks show which word carries it after each layer.</p>
+        <p>You might expect the “?” to take your two steps: first find out who has the ball, then where that person is. But the news waits
+          at “garden”, and the “?” collects it in layer 3. <strong>The place does the work in advance</strong>, before the question is even asked.</p>
+        <p>We checked this on <span data-number="swaps">144</span> other stories, where we changed who gets the thing. After layer 2, the place where they went held
+          <span data-number="atPlace">98%</span> of that news, and the “?” <span data-number="atMark">none</span>.</p>
+      </div>
+    </div>
+    <div class="try">
+      <div class="slot"></div>
+      <div id="news" class="after"></div>
+      <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/explorer/news.ts#carriersAt">See the code: finding the news</a></p>
+    </div>
+  </section>
+
+  <section class="step" id="surgery" data-name="Test the clue" data-minutes="3">
+    <div class="tell">
+      <h2>Looking is a clue, not proof</h2>
+      <p>In layer 3, two heads look from the “?” to the right answer. Head 3 gives “garden” <span data-number="looks3">96%</span> of its attention, and
+        head 8 gives it <span data-number="looks8">84%</span>.</p>
+      <p>To find out which one matters, we switch them off, one at a time.</p>
+      <div class="quiz">
+        <p>Without one of them, the model gets the ball wrong. Which one?</p>
+        <button>Head 3</button><button data-right>Head 8</button><button>Both are needed</button>
+        <p class="why">Without head 3, hardly anything changes, even though it looks at the answer the most.</p>
+      </div>
+      <div class="after">
+        <p>One story could be luck, so we also asked <span data-number="operations">400</span> questions like this about other stories. Without head 8, the model gets
+          more of them wrong, but most are still right. So other parts must be able to do some of its work.</p>
+        <p>Researchers use experiments like this on large models, too: don’t trust what a part seems to do. Switch it off and see.</p>
+      </div>
+    </div>
+    <div class="try">
+      <div id="suspects" class="choices" role="group" aria-label="Which head?"></div>
+      <div class="slot"></div>
+      <div id="operated" class="after"></div>
+      <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/explorer/parts.ts#switchOff">See the code: switching off a part</a></p>
+    </div>
+  </section>
+
+  <section class="step" id="chatbots" data-name="Large chatbots" data-minutes="3">
+    <div class="tell">
+      <h2>Is this how large chatbots work?</h2>
+      <p>Partly. We compare ours with Llama 3.1, because its makers have <a href="https://arxiv.org/abs/2407.21783">published how they built it</a>. Many
+        other companies keep such details secret.</p>
+    </div>
+    <div class="both">
+      <div>
+        <h3>What is the same</h3>
+        <ul>
+          <li>It turns words into rows of numbers, and only ever guesses what comes next.</li>
+          <li>It is a transformer: layers of attention heads, each followed by a small network.</li>
+          <li>It learned by practicing, one nudge at a time. Nobody wrote down its rules.</li>
+          <li>So nobody knows exactly how it finds its answers. Researchers have to look inside and experiment, as you did.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>What is different</h3>
+        <table class="counts">
+          <thead><tr><td></td><th scope="col">Ours</th><th scope="col">Llama 3.1</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Adjustable numbers</th><td>109,888</td><td>405 billion</td></tr>
+            <tr><th scope="row">Layers</th><td>4</td><td>126</td></tr>
+            <tr><th scope="row">Heads in each layer</th><td>8</td><td>128</td></tr>
+            <tr><th scope="row">Words and pieces of words it knows</th><td>38</td><td>128,000</td></tr>
+            <tr><th scope="row">What it read</th><td>300,000 made-up stories</td><td>over 15 trillion words and pieces</td></tr>
+          </tbody>
+        </table>
+        <p>If you counted one number every second, you would finish ours in about 30 hours. The other one would take you almost 13,000 years.</p>
+      </div>
+      <div>
+        <h3>What only the large one has</h3>
+        <ul>
+          <li><strong>More training after the reading.</strong> People showed it what good answers look like, so that it follows instructions instead of just
+            continuing a text.</li>
+          <li><strong>The real world.</strong> It read about nearly everything. Ours knows 10 people, 8 places and 8 things.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>What you should not conclude</h3>
+        <ul>
+          <li><strong>That chatbots think like this.</strong> You saw how one tiny model finds a ball. A large one may do it in another way.</li>
+          <li><strong>That a confident answer is right.</strong> Both kinds give the likeliest next word, not a checked fact. For our tiny world, a
+            separate program knows every right answer. For the real world, there is no such program.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="step" id="explain" data-name="Explain it" data-minutes="2">
+    <div class="tell">
+      <h2>Now you explain it</h2>
+      <p>A friend asks: “How does that model know that the ball is in the garden?” Answer in your own words, without looking back.</p>
+      <label for="explanation">Your explanation</label>
+      <textarea id="explanation" rows="7"></textarea>
+      <button id="compare">Compare it with ours</button>
+      <label for="confusing">What was confusing, or boring?</label>
+      <textarea id="confusing" rows="3"></textarea>
+      <button id="copy">Copy my notes</button>
+      <p id="copied" role="status"></p>
+      <p class="hint">Your notes stay in this browser. Nothing is sent anywhere. The copy has both texts, your first answers to the questions, and how long you
+        took, for whoever gave you this lesson.</p>
+    </div>
+    <div class="try">
+      <div id="ours" hidden>
+        <h3>Did you mention these?</h3>
+        <ol>
+          <li>The model turns words into numbers, and guesses the next word. Its answer is just that guess.</li>
+          <li>In layer 1, “garden” looks back and notes that Bill came there.</li>
+          <li>In layer 2, “garden” looks back at the moment Bill got the ball. Now it knows that the ball is there, too.</li>
+          <li>In layer 3, the “?” looks for the place with the ball, and finds “garden”.</li>
+          <li>Nobody programmed this. It came from practicing on 300,000 stories.</li>
+        </ol>
+        <p>If you had 2, 3 and 4 in any words, you can explain how a language model finds an answer. Not many people can.</p>
+        <p>This is the main route, not the whole story. Many other parts help a little, and we don’t know what all of them do.</p>
+      </div>
+      <h3>Go on exploring</h3>
+      <ul>
+        <li><a href="index.html">Follow a thought</a>: write a story of your own, and try to trick the model.</li>
+        <li><a href="network.html">See the network</a>: look at every head and every neuron at work.</li>
+        <li><a href="surgery.html">Brain surgery</a>: which part can you switch off to do the most damage?</li>
+        <li><a href="https://github.com/barrybecker4/tiny-LLM">Read the code</a>: the whole model is less than 1,000 lines.</li>
+      </ul>
+    </div>
+  </section>
+
+  <p id="stale" hidden>Some numbers here were measured on an earlier model. To measure them again, run: npm run experiments</p>
+  <div class="turn">
+    <button id="back">Back</button>
+    <button id="onward">Next</button>
+    <button id="over">Start over</button>
+  </div>
+</main>
+<p id="loading">Opening the trained model…</p>
+</body>
+</html>

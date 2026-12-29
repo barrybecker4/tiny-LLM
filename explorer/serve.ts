@@ -11,15 +11,19 @@ import { fileURLToPath } from "node:url";
 const PROJECT = new URL("../", import.meta.url);
 /** The only files we hand out: the page, the model, the trained numbers, and the checker that knows the answers. */
 const ALLOWED = /^\/(explorer|model|trained|tests)\/[\w-]+\.(html|css|ts|json)$/;
+/** The same code as you see it in an editor, with its types, for people to read. */
+const SOURCE = /^\/source(\/(explorer|model)\/[\w-]+\.ts)\.txt$/;
 const KINDS: Record<string, string> = {
   ".html": "text/html", ".css": "text/css", ".ts": "text/javascript", ".json": "application/json",
 };
 
 /** The contents of a file, ready for a browser, or undefined if there is no such file to hand out. */
 export function fileFor(path: string): { kind: string; content: string } | undefined {
-  if (!ALLOWED.test(path)) return undefined;
+  const source = path.match(SOURCE)?.[1];
+  if (!source && !ALLOWED.test(path)) return undefined;
   try {
-    const content = readFileSync(new URL(`.${path}`, PROJECT), "utf8");
+    const content = readFileSync(new URL(`.${source ?? path}`, PROJECT), "utf8");
+    if (source) return { kind: "text/plain", content };
     const kind = extname(path);
     return { kind: KINDS[kind], content: kind === ".ts" ? stripTypeScriptTypes(content) : content };
   } catch {

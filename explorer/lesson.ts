@@ -1,0 +1,302 @@
+// The guided lesson: takes students from words to an answer, one step at a time. What it says is in lesson.html.
+// This file runs the pictures, with the same real model as the other pages, and the questions.
+
+import { createRandom } from "../model/random.ts";
+import { record } from "../model/recorder.ts";
+import { QUESTION_KINDS } from "../model/stories.ts";
+import type { Transformer } from "../model/transformer.ts";
+import { encode, END, WORDS } from "../model/words.ts";
+import { answer, chancesAfter, rollDice, writeOn } from "../model/writer.ts";
+import { rowOf, watch } from "./activity.ts";
+import { paint, shape } from "./diagram.ts";
+import { COLLECTOR, NOTABLE, type Findings } from "./findings.ts";
+import { guessBars, guessCard } from "./guesses.ts";
+import { carriersAt, swapWord } from "./news.ts";
+import { freshNotes, openNotes, saveNotes, writeUp } from "./notes.ts";
+import { button, find, make, percent } from "./page.ts";
+import { nameOf, switchOff, type HeadPart } from "./parts.ts";
+import { buildStages, drawStages } from "./stages.ts";
+import { buildStory, drawStory, miniStory, sentencesOf } from "./story.ts";
+import { best, mostSeen, sharesOfHead, type Thought } from "./thought.ts";
+import { fetchFindings, fetchMilestones, fetchModel, orExplain } from "./trained.ts";
+
+const STORY = "Ann took the ball to the kitchen. Ann gave the ball to Bill. Bill went to the garden.";
+const QUESTION = "Where is the ball?";
+/** The copies of the model that the lesson shows, by how many stories they had read. */
+const MOMENTS = [0, 2000, 5000, 40_000, 300_000];
+
+const steps = [...document.querySelectorAll<HTMLElement>(".step")];
+const names = new Map(steps.map((step) => [step.id, step.dataset.name!]));
+const words = encode(`${STORY} ${QUESTION}`);
+const [ANN, BILL, GARDEN] = ["Ann", "Bill", "garden"].map((word) => encode(word)[0]);
+const garden = words.indexOf(GARDEN);
+const model = await orExplain(fetchModel());
+const recording = record(model, words);
+const activity = watch(model, words);
+let notes = openNotes(steps[0].id);
+
+/** What the picture of each step shows. This runs whenever a student gets there, and when they have answered its question. */
+const PICTURES: Record<string, (answered: boolean) => void> = {
+  "you-first": () => plainStory(words),
+  "numbers": () => compareWords([0, 8]),
+  "next-word": () => guessAfter(0),
+  "practice": () => showMoment(Number(find<HTMLInputElement>("moment").value)),
+  "look-back": (answered) => (answered ? lookBack(NOTABLE.whoWentWhere, garden) : plainStory(words, false)),
+  "layers": () => showLayer(1),
+  "change": (answered) => followNews(answered),
+  "surgery": () => suspect(NOTABLE.onlyLooks),
+};
+
+/** Puts the story on the page without any highlights. */
+function plainStory(numbers: number[], withQuestion = true, choose: (i: number) => void = () => {}): HTMLButtonElement[] {
+  buildStory(numbers, choose);
+  find("next").hidden = true;
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>("#story .word")];
+  if (choose.length === 0) for (const word of buttons) word.disabled = true; // There is nothing to click.
+  if (!withQuestion) buttons.at(-1)!.parentElement!.hidden = true; // The words of the story can't see the question yet.
+  return buttons;
+}
+
+/** Shows how the rows of two words start out. Clicking another word replaces the older of the two. */
+function compareWords(pair: [number, number]): void {
+  const buttons = plainStory(words, true, (i) => { if (!pair.includes(i)) compareWords([pair[1], i]); });
+  buttons.forEach((word, i) => word.setAttribute("aria-pressed", String(pair.includes(i))));
+  find("compared").replaceChildren(...[...pair].sort((a, b) => a - b).map((i) => make("div", "sum",
+    make("h3", "", `“${WORDS[words[i]]}”, word number ${i + 1} of the text`),
+    numberRow(`Row for “${WORDS[words[i]]}”`, rowOf(activity.meaning, i)),
+    numberRow(`+ row for position ${i + 1}`, rowOf(activity.position, i)),
+    numberRow("= what it starts with", rowOf(activity.rows[0], i)),
+  )));
+}
+
+/** A row of numbers as colored cells. */
+function numberRow(label: string, values: Float64Array): HTMLElement {
+  const cells = [...values].map((value, i) => {
+    const cell = shape("rect", { x: i * 10, y: 0, width: 9, height: 16, rx: 1.5, class: "cell" });
+    paint(cell, value, 3);
+    return cell;
+  });
+  return make("div", "number-row", make("span", "", label), shape("svg", { viewBox: "0 0 640 16", "aria-hidden": "true" }, ...cells));
+}
+
+function guessAfter(at: number): void {
+  const buttons = plainStory(words, true, (i) => guessAfter(i));
+  buttons.forEach((word, i) => word.setAttribute("aria-pressed", String(i === at)));
+  const chances = rowOf(recording.guesses.at(-1)!, at);
+  find("after-word").textContent = `What comes after “${words.slice(Math.max(0, at - 2), at + 1).map((word) => WORDS[word]).join(" ")}”?`;
+  find("next-words").replaceChildren(...guessBars(best(chances, 5), WORDS[words[at + 1]] ?? "garden"));
+}
+
+/** Goes back to one of the saved copies of the model. */
+async function showMoment(i: number): Promise<void> {
+  const milestone = (await milestones).find(({ practiced }) => practiced === MOMENTS[i])!;
+  const young = await openCopy(milestone.practiced);
+  if (Number(find<HTMLInputElement>("moment").value) !== i) return; // They have moved on.
+  find("moment-name").textContent = i === 0 ? "Before reading any stories" : `After reading ${MOMENTS[i].toLocaleString("en-US")} stories`;
+  find("young-story").textContent = beginning(writeOn(young, "Ann", rollDice(createRandom(3))));
+  const questions = [["Where is Bill?", "garden"], ["Who has the ball?", "Bill"], ["Where is the ball?", "garden"]];
+  find("young-answers").replaceChildren(make("tbody", "", ...questions.map(([question, right]) => {
+    const said = answer(young, STORY, question);
+    const heading = make("th", "", question);
+    heading.scope = "row";
+    return make("tr", "", heading, make("td", said === right ? "right" : "wrong", said === right ? `${said} ✓` : `${said} ✗`));
+  })));
+}
+
+/** The first words of a text that the model wrote. */
+function beginning(text: string): string {
+  const all = text.replace(` ${END}`, "").split(" ");
+  return all.slice(0, 32).join(" ") + (all.length > 32 ? " …" : "");
+}
+
+/** Shows where one head looks from a word. */
+function lookBack(part: HeadPart, from: number): void {
+  const thought: Thought = { words, recording, from, layer: part.layer + 1, head: part.head };
+  buildStory(words, (i) => lookBack(part, i));
+  drawStory(thought);
+  find("which-head").replaceChildren(...[NOTABLE.whoWentWhere, COLLECTOR].map((each) => choice(nameOf(each), each === part, () => lookBack(each, from))));
+  const shares = sharesOfHead(thought, part.head);
+  const [most] = mostSeen(shares, 1);
+  find("looks-at").textContent = `“${WORDS[words[from]]}” looks most at ${most === from ? "itself" : nameWord(words, most)}: ${percent(shares[most])} of its attention.`;
+}
+
+function showLayer(layer: number): void {
+  const thought: Thought = { words, recording, from: words.length - 1, layer };
+  plainStory(words);
+  drawStory(thought);
+  drawStages(thought);
+}
+
+/** Sends Ann to the garden instead of Bill, and finds out which word carries the news after each layer. */
+function followNews(answered: boolean): void {
+  const at = words.lastIndexOf(BILL);
+  const swap = swapWord(model, words, at, ANN);
+  plainStory(swap.words.after)[at].setAttribute("aria-pressed", "true");
+  if (!answered) return;
+  find("next").hidden = false;
+  find("next").textContent = WORDS[swap.answers.after];
+  if (find("news").childElementCount > 0) return;
+  find("news").replaceChildren(...swap.stages.after.map((_, stage) => {
+    const carried = carriersAt(swap, stage);
+    const [most] = mostSeen(carried, 1);
+    return make("div", "", make("strong", "", stage === 0 ? "Before layer 1" : `After layer ${stage}`),
+      miniStory(swap.words.after, carried, (i) => (i === at ? "from" : "")),
+      make("small", "", `The news is in ${nameWord(swap.words.after, most)}.`));
+  }));
+}
+
+/** Shows where a head of layer 3 looks from the question mark, and what happens without each of the two. */
+function suspect(part: HeadPart): void {
+  plainStory(words);
+  drawStory({ words, recording, from: words.length - 1, layer: part.layer + 1, head: part.head });
+  find("next").hidden = true;
+  const both = [NOTABLE.onlyLooks, NOTABLE.secondStep];
+  find("suspects").replaceChildren(...both.map((each) => choice(nameOf(each), each === part, () => suspect(each))));
+  if (find("operated").childElementCount > 0) return;
+  const without = (each?: HeadPart) => findings?.surgery.parts.find(({ part }) => each && nameOf(part) === nameOf(each)) ?? undefined;
+  const patients: [string, Transformer, number | undefined][] = [
+    ["Every part working", model, findings?.surgery.whole["where is thing"]],
+    ...both.map((each): [string, Transformer, number | undefined] =>
+      [`Without head ${each.head + 1}`, switchOff(model, [each]), without(each)?.right["where is thing"]]),
+  ];
+  find("operated").replaceChildren(...patients.map(([title, patient, right]) => make("div", "", guessCard(title, best(chancesAfter(patient, words), 2)),
+    make("p", "", right === undefined ? "" : `Other stories: ${percent(right)} right`))));
+}
+
+function choice(text: string, pressed: boolean, choose: () => void): HTMLButtonElement {
+  const element = button(text, () => {
+    const i = [...element.parentElement!.children].indexOf(element);
+    const group = element.parentElement!;
+    choose();
+    (group.children[i] as HTMLElement).focus(); // Drawing it again would lose the keyboard's place.
+  });
+  element.setAttribute("aria-pressed", String(pressed));
+  return element;
+}
+
+function nameWord(numbers: number[], i: number): string {
+  if (i === numbers.length - 1) return "the final “?”";
+  return `“${WORDS[numbers[i]]}” in sentence ${sentencesOf(numbers).findIndex((positions) => positions.includes(i)) + 1}`;
+}
+
+/** Fills in the numbers that we measured, so that the text stays true if the model is trained again. */
+function fillIn({ surgery, handover }: Findings): void {
+  const [place, mark] = [handover.carried["the place they go to"][2], handover.carried["the question mark"][2]];
+  const lookAt = ({ layer, head }: HeadPart) => percent(rowOf(recording.attention[layer][head], words.length - 1)[garden]);
+  const numbers: Record<string, string> = {
+    weights: model.grids.reduce((total, { values }) => total + values.length, 0).toLocaleString("en-US"),
+    swaps: String(handover.swaps), atPlace: percent(place), atMark: mark < 0.005 ? "none" : percent(mark),
+    looks3: lookAt(NOTABLE.onlyLooks), looks8: lookAt(NOTABLE.secondStep),
+    operations: String(surgery.stories / QUESTION_KINDS.length),
+  };
+  for (const span of document.querySelectorAll<HTMLElement>("[data-number]")) span.textContent = numbers[span.dataset.number!];
+}
+
+/** Goes to a step. The address follows, so that the browser's Back button and links to a step work. */
+function show(id: string): void {
+  const at = Math.max(0, steps.findIndex((step) => step.id === id));
+  const step = steps[at];
+  notes.step = step.id;
+  if (at === steps.length - 1) notes.finished ??= Date.now();
+  saveNotes(notes);
+  for (const each of steps) each.hidden = each !== step;
+  step.querySelector(".slot")?.append(find("story"));
+  drawSteps(at);
+  reveal(step);
+  find("back").hidden = at === 0;
+  find("onward").hidden = at === steps.length - 1;
+  find("onward").textContent = at === steps.length - 1 ? "" : `Next: ${steps[at + 1].dataset.name}`;
+}
+
+function drawSteps(at: number): void {
+  find("steps").replaceChildren(...steps.map((step, i) => {
+    const link = make("a", "", step.dataset.name!, make("small", "", `${step.dataset.minutes} min`));
+    link.href = `#${step.id}`;
+    if (i === at) link.setAttribute("aria-current", "step");
+    return make("li", i < at ? "done" : "", link);
+  }));
+}
+
+/** Shows what a step has to say, depending on whether its question is answered. */
+function reveal(step: HTMLElement): void {
+  const given = notes.answers[step.id];
+  const answered = given !== undefined || !step.querySelector(".quiz");
+  for (const part of step.querySelectorAll<HTMLElement>(".after")) part.hidden = !answered;
+  for (const option of step.querySelectorAll<HTMLElement>(".quiz button")) {
+    option.setAttribute("aria-pressed", String(option.textContent === given?.text));
+    option.classList.toggle("right", answered && "right" in option.dataset);
+  }
+  const why = step.querySelector<HTMLElement>(".why");
+  if (why) {
+    why.hidden = !answered;
+    why.dataset.verdict = given?.right ? "✓ That’s right. " : "✗ Not quite. ";
+    why.classList.toggle("wrong", given?.right === false);
+  }
+  PICTURES[step.id]?.(answered);
+}
+
+for (const step of steps) {
+  step.querySelector(".quiz")?.setAttribute("role", "group");
+  step.querySelector(".why")?.setAttribute("role", "status");
+  for (const option of step.querySelectorAll<HTMLElement>(".quiz button")) {
+    option.addEventListener("click", () => {
+      // The first answer counts. After that, they know the right one.
+      notes.answers[step.id] ??= { text: option.textContent!, right: "right" in option.dataset };
+      saveNotes(notes);
+      reveal(step);
+    });
+  }
+}
+
+const milestones = orExplain(fetchMilestones());
+const copies = new Map<number, Promise<Transformer>>([[MOMENTS.at(-1)!, Promise.resolve(model)]]);
+async function openCopy(practiced: number): Promise<Transformer> {
+  const milestone = (await milestones).find((each) => each.practiced === practiced)!;
+  if (!copies.has(practiced)) copies.set(practiced, orExplain(fetchModel(milestone)));
+  return copies.get(practiced)!;
+}
+
+const findings = await fetchFindings();
+if (findings) fillIn(findings);
+
+const slider = find<HTMLInputElement>("moment");
+slider.max = String(MOMENTS.length - 1);
+slider.value = "0";
+slider.addEventListener("input", () => showMoment(Number(slider.value)));
+
+let texts = 0;
+find("write").addEventListener("click", () => {
+  find("written-story").textContent = beginning(writeOn(model, "Ann", rollDice(createRandom(++texts))));
+});
+
+for (const name of ["explanation", "confusing"] as const) {
+  const field = find<HTMLTextAreaElement>(name);
+  field.value = notes[name];
+  field.addEventListener("input", () => { notes[name] = field.value; saveNotes(notes); });
+}
+find("compare").addEventListener("click", () => {
+  find("ours").hidden = false;
+  find("ours").scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
+find("copy").addEventListener("click", async () => {
+  const text = writeUp(notes, names);
+  find("copied").textContent = await navigator.clipboard.writeText(text).then(() => "Copied. Paste it into a message.", () => "Your browser doesn’t allow copying. Please select your text and copy it yourself.");
+});
+
+const go = (by: number) => { location.hash = steps[steps.findIndex(({ id }) => id === notes.step) + by].id; };
+find("back").addEventListener("click", () => go(-1));
+find("onward").addEventListener("click", () => go(1));
+find("over").addEventListener("click", () => {
+  notes = freshNotes(steps[0].id);
+  saveNotes(notes);
+  history.replaceState(null, "", location.pathname);
+  location.reload();
+});
+addEventListener("hashchange", () => {
+  show(location.hash.slice(1));
+  scrollTo({ top: find("steps").offsetTop - 16 });
+});
+
+buildStages(model.layers.length, showLayer);
+find("lab").hidden = false;
+show(location.hash.slice(1) || notes.step);

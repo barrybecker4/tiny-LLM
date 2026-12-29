@@ -3,14 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>Brain surgery</title>
+<meta name="description" content="Switch off parts of a tiny language model, and see what goes wrong.">
 <meta name="viewport" content="width=device-width">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23ffc628'/%3E%3Cpath d='M4 11q4-9 8 0' fill='none' stroke='%231b1c20' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="surgery.ts"></script>
+<script type="module" src="code.ts"></script>
 </head>
 <body>
 <header>
   <nav aria-label="Pages">
+    <a href="lesson.html">Take the lesson</a>
     <a href="index.html">Follow a thought</a>
     <a href="network.html">See the network</a>
     <a href="learn.html">Watch it learn</a>
@@ -32,6 +35,7 @@
     <p>The three bars show how many answers are still right without that part: first for “Where is Ann?”, then “Who has
       the ball?”, then “Where is the ball?”. A <strong class="damage">red</strong> bar has lost more than 5 points.</p>
     <div id="parts"></div>
+    <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/explorer/parts.ts#switchOff">See the code: switching off a part</a></p>
     <p id="stale" hidden>There are no findings for this model yet. To measure them, run: npm run experiments</p>
   </section>
 

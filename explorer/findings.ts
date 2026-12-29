@@ -32,6 +32,13 @@ export interface Findings {
     /** How many swaps we followed for each kind of question. */
     swaps: number;
   };
+  /** The same for stories in which someone receives the thing and then goes somewhere, if we change who receives it. */
+  handover: {
+    carried: Record<Stop, number[]>;
+    /** How much of the collector's attention goes from the place where they went to the moment they received the thing. */
+    looksBack: number;
+    swaps: number;
+  };
 }
 
 /** The heads that our findings are about. Another training run would give these jobs to other heads. */
@@ -41,6 +48,13 @@ export const NOTABLE = {
   onlyLooks: { kind: "head", layer: 2, head: 2 },
   misleading: { kind: "head", layer: 0, head: 2 },
 } satisfies Record<string, HeadPart>;
+
+/** The head with which a place finds out what was brought there: it looks back at the moment when that person got it. */
+export const COLLECTOR: HeadPart = { kind: "head", layer: 1, head: 7 };
+
+/** Where the news about a handover can be. */
+export type Stop = (typeof STOPS)[number];
+export const STOPS = ["who receives it", "the place they go to", "any other word", "the question mark"] as const;
 
 /** Where a word stands, compared with the name that we changed. That name is always the first word of a sentence. */
 export type Role = (typeof ROLES)[number];

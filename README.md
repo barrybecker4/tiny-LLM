@@ -1,5 +1,35 @@
 # tiny-LLM
-Build a real LLM with less than 1000 lines of code, and then run it and visualize it for educational purposes.
+A real language model in less than 1,000 lines of code, and web pages that show high school students how it thinks. It is a
+transformer, like the models behind large chatbots, but it is small enough to see through. It reads short stories about a tiny
+world, and answers questions about them.
+
+**Start with the lesson.** Run `npm run explore`, open the address it prints, and pick "Take the lesson". In about 30 minutes,
+you'll be able to explain how the model finds its answers. You don't need to know any math or programming for it.
+
+The rest of this page tells the same story in more detail, for people who want to read the code.
+
+## Try it
+
+You need [Node](https://nodejs.org) 22.18 or newer. There is nothing else to install to run these.
+
+```
+npm run explore       # take the lesson, and watch and experiment on the trained model, in your browser
+npm run world         # print some stories, and see how well lazy shortcuts do
+npm run world 5       # the same, with different stories
+npm run learning      # see how a nudge shrinks a mistake, and watch a very simple guesser learn
+npm run transformer   # meet the untrained model, see attention at work, and watch it memorize ten stories
+npm run score         # see how the trained model learned, what it scores, and what it gets wrong
+npm run ask "Ann took the ball to the kitchen. Ann gave the ball to Bill. Where is the ball?"
+npm run train         # train the model again from nothing, which takes about 50 minutes on 4 cores
+npm run train more    # keep training the saved model, with 100,000 more stories
+npm run train 5000    # a quick try-out, saved separately. This is too little practice to answer well
+npm run experiments   # run the experiments on many stories again, which takes about 10 minutes on 4 cores
+npm run build         # turn the lesson and the other pages into a website, in site/
+npm test              # check that every answer and every slope is right, and that the trained model scores at least 95%
+```
+
+If you open the code in an editor, run `npm install` once. The programs run without it, but the editor needs it to
+recognize Node's built-in names, such as `process`. It also lets you check the types with `npm run typecheck`.
 
 ## The tiny world
 
@@ -107,7 +137,7 @@ ones. Click a head, a detector or a next word to see all of its connections, and
 ## Experiment on it
 
 Seeing where a model looks is a clue to how it thinks. To test a clue, you have to change something and see what
-happens. The last three pages of `npm run explore` let you do that. Each one also shows what we found on many stories,
+happens. Three pages of `npm run explore` let you do that. Each one also shows what we found on many stories,
 because a single example may be luck.
 
 **Watch it learn.** Drag a slider to bring back the model as it was at any moment during training. It learns in stages:
@@ -148,8 +178,32 @@ answer returns, that word was carrying the news. On 576 changed stories, the new
 - **Where is Ann?** In layer 1, it moves from the name to the place in the same sentence. In layer 2, the "?" collects it.
 - **Who has the ball?** In layer 1, it moves to the little word "to" in "took the ball to". Nobody told the model to keep
   notes there. In layer 2, the "?" collects it.
-- **Where is the ball?** It moves to the place in layer 1, but then has to wait. The "?" only collects it in layer 3,
-  because first it has to find out who has the ball.
+- **Where is the ball?** It moves to the place in layer 1, but then has to wait. The "?" only collects it in layer 3.
+
+Why the wait? You might expect the "?" to find out who has the ball, and then where that person is. But the model does it the other
+way around. In 144 more stories, someone gets a thing and then goes somewhere, and we changed who gets it. After layer 2, 98% of that news
+is at the place they go to, and the "?" has none of it yet. There, a head of layer 2 spends 87% of its attention on the moment when that
+person got the thing. So the *place* works out what was brought there, before the question is even asked. In layer 3, the "?" only has to
+find the right place.
+
+## The lesson
+
+"Take the lesson" leads through all of this in ten steps, from words to an answer. Students make a guess before each discovery, and at
+the end, they explain in their own words how the model finds the ball. One step compares it with a large chatbot. What
+they write stays in their browser, but they can copy it and give it to their teacher.
+
+To change what the lesson says, edit `explorer/lesson.html`. If you change a claim about the model, `tests/lesson.test.ts` should check it.
+
+Every picture, in the lesson and on the other pages, has a "See the code" link to the lines behind it.
+
+## Put it on the web
+
+`npm run build` turns the pages into a plain website in `site/`, which any web server can show. To publish it with GitHub Pages:
+
+1. On GitHub, open Settings, then Pages, and choose "GitHub Actions" as the source. You only have to do this once.
+2. Open Actions, pick "Publish the website", and press "Run workflow".
+
+That is also how you publish a new version. It never happens by itself, and only if all the tests pass.
 
 ## The saved model
 
@@ -159,28 +213,6 @@ it opens it from there. The folder belongs in the repository, so that others can
 You can also keep training the saved model with `npm run train more`. It reads new stories, takes smaller steps, and adds
 the result to `trained/`. From then on, the other programs use that one. The older snapshots stay. Run
 `npm run experiments` afterward, because what we found out about the old model may not hold for the new one.
-
-## Try it
-
-You need [Node](https://nodejs.org) 22.18 or newer. There is nothing else to install to run these.
-
-```
-npm run world         # print some stories, and see how well lazy shortcuts do
-npm run world 5       # the same, with different stories
-npm run learning      # see how a nudge shrinks a mistake, and watch a very simple guesser learn
-npm run transformer   # meet the untrained model, see attention at work, and watch it memorize ten stories
-npm run score         # see how the trained model learned, what it scores, and what it gets wrong
-npm run ask "Ann took the ball to the kitchen. Ann gave the ball to Bill. Where is the ball?"
-npm run explore       # watch the trained model think, see its network, and experiment on it, in your browser
-npm run train         # train the model again from nothing, which takes about 50 minutes on 4 cores
-npm run train more    # keep training the saved model, with 100,000 more stories
-npm run train 5000    # a quick try-out, saved separately. This is too little practice to answer well
-npm run experiments   # run the experiments on many stories again, which takes about 10 minutes on 4 cores
-npm test              # check that every answer and every slope is right, and that the trained model scores at least 95%
-```
-
-If you open the code in an editor, run `npm install` once. The programs run without it, but the editor needs it to
-recognize Node's built-in names, such as `process`. It also lets you check the types with `npm run typecheck`.
 
 ## Where things are
 
@@ -204,7 +236,7 @@ Everything that counts toward the 1,000 lines is in `model/`, which uses no libr
 The `trained/` folder holds the trained model, with snapshots from along the way that show how it learned.
 It also holds `findings.json`, with what the experiments found.
 
-The `explorer/` folder has the web pages. Each page has a program of its own: `main.ts`, `network.ts`, `learn.ts`,
+The `explorer/` folder has the web pages. Each page has a program of its own: `lesson.ts`, `main.ts`, `network.ts`, `learn.ts`,
 `surgery.ts` and `swap.ts`. The ideas behind them are in small files that don't draw anything:
 
 - `thought.ts` picks the numbers for one moment out of a recording.
@@ -213,8 +245,10 @@ The `explorer/` folder has the web pages. Each page has a program of its own: `m
 - `parts.ts` switches parts of the model off.
 - `news.ts` changes a name and finds out which words carry the news.
 - `findings.ts` says what we measured, and `demos/experiments.ts` measures it.
+- `notes.ts` remembers what a student did in the lesson.
+- `excerpt.ts` finds a piece of the code by its name, for "See the code".
 
-The other files draw parts of the pages, and `serve.ts` hands everything to your browser.
+The other files draw parts of the pages. `serve.ts` hands everything to your browser, and `build.ts` makes the website.
 
 The `tests/` folder has a separate checker that works out each answer again from the text alone, and the lazy
 shortcuts that a real understanding has to beat. It also checks every slope by really making the nudge, and has the

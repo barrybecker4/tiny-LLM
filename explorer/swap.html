@@ -3,14 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>Change the story</title>
+<meta name="description" content="Change one name in a story, and follow the news through a tiny language model to its answer.">
 <meta name="viewport" content="width=device-width">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23ffc628'/%3E%3Cpath d='M4 11q4-9 8 0' fill='none' stroke='%231b1c20' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="swap.ts"></script>
+<script type="module" src="code.ts"></script>
 </head>
 <body>
 <header>
   <nav aria-label="Pages">
+    <a href="lesson.html">Take the lesson</a>
     <a href="index.html">Follow a thought</a>
     <a href="network.html">See the network</a>
     <a href="learn.html">Watch it learn</a>
@@ -44,6 +47,7 @@
     <p>To find out, the model reads the changed story, but in one place we put back what it was thinking when it read the original. If its
       answer goes back too, that place was carrying the news. We try this for every word, after every layer.</p>
     <div id="journey-stages"></div>
+    <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/explorer/news.ts#carriersAt">See the code: finding the news</a></p>
   </section>
 
   <section class="notes wide">
