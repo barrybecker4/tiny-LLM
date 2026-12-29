@@ -118,6 +118,10 @@ test("the lesson tells the truth about its story", { skip: noModel }, () => {
   assert.deepEqual(young(40_000), ["garden", "Bill", "kitchen"]);
   assert.deepEqual(young(300_000), ["garden", "Bill", "garden"]);
 
+  const { learning } = JSON.parse(read("trained/findings.json")) as Findings;
+  const { proper } = learning.snapshots.find(({ practiced }) => practiced === 5000)!;
+  assert.ok(read("explorer/lesson.html").includes(`<span data-number="proper">${Math.round(proper * 100)}%</span>`));
+
   // One adjustment, on only this story and its answer
   const copy = openTrained(readMilestones().find(({ practiced }) => practiced === 5000)!);
   const [gardenWord] = encode("garden");

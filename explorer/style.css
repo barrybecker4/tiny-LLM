@@ -387,7 +387,12 @@ dd { margin: 0; }
 .written + .hint button { margin-left: 6px; }
 #young-answers .right { font-weight: 700; color: var(--answer); }
 #young-answers .wrong { color: var(--wrong); }
-#moment { display: block; width: 100%; height: 40px; accent-color: var(--answer); cursor: pointer; }
+/* The middle of each button is right below the place where the slider stops. */
+#moments { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#moments button { justify-self: center; min-height: 34px; padding: 3px 10px; font-size: 14px; }
+#moments button[aria-pressed="true"] { background: var(--ink); color: var(--page); }
+#moment-status { min-height: 1.5em; margin-top: 8px; }
+#moment { display: block; width: calc(80% + 16px); height: 40px; margin: 0 calc(10% - 8px); accent-color: var(--answer); cursor: pointer; }
 #moment-name { font-size: 21px; }
 #news, #operated { --marker: var(--news); display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px 22px; margin-top: 26px; }
 #news small { font-size: 14px; color: var(--quiet); }
@@ -415,6 +420,7 @@ dd { margin: 0; }
   #steps { grid-template-columns: repeat(10, 1fr); gap: 4px; }
   #steps a { height: 28px; padding: 0; overflow: hidden; color: transparent; }
   #steps small { color: transparent; }
+  #moments button { padding-inline: 5px; font-size: 13px; }
   .number-row, .row-trace .number-row { grid-template-columns: 1fr; gap: 2px; }
 }
 

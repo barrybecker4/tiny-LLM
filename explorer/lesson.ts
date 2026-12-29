@@ -18,7 +18,7 @@ import { buildStages, drawStages } from "./stages.ts";
 import { buildStory, drawStory, miniStory, sentencesOf } from "./story.ts";
 import { best, mostSeen, sharesOfHead, type Thought } from "./thought.ts";
 import { fetchFindings, fetchMilestones, fetchModel, orExplain } from "./trained.ts";
-import { writeInto } from "./writing.ts";
+import { stopWriting, writeInto } from "./writing.ts";
 
 const STORY = "Ann took the ball to the kitchen. Ann gave the ball to Bill. Bill went to the garden.";
 const QUESTION = "Where is the ball?";
@@ -45,7 +45,7 @@ const PICTURES: Record<string, (found: boolean) => void> = {
   "you-first": () => plainStory(words),
   "numbers": () => compareWords(comparedPair),
   "next-word": () => guessAfter(positionOf(pressedAnswer("next-word")?.dataset.after ?? "Ann")),
-  "practice": () => showMoment(Number(find<HTMLInputElement>("moment").value)),
+  "practice": () => startPractice(),
   "look-back": (found) => (found ? lookBack(NOTABLE.whoWentWhere, garden) : plainStory(words, false)),
   "layers": () => showLayer(1),
   "change": (found) => followNews(found),
@@ -189,17 +189,32 @@ function pressedAnswer(id: string): HTMLElement | undefined {
 
 /** Goes back to one of the saved copies of the model. */
 async function showMoment(i: number): Promise<void> {
-  const milestone = (await milestones).find(({ practiced }) => practiced === MOMENTS[i])!;
-  const young = await openCopy(milestone.practiced);
-  if (Number(find<HTMLInputElement>("moment").value) !== i) return; // They have moved on.
-  find("moment-name").textContent = i === 0 ? "Before any practice" : `After practicing on ${MOMENTS[i].toLocaleString("en-US")} stories`;
+  const stories = MOMENTS[i].toLocaleString("en-US");
+  slider.value = String(i);
+  slider.setAttribute("aria-valuetext", `${stories} stories`);
+  [...find("moments").children].forEach((stop, j) => stop.setAttribute("aria-pressed", String(i === j)));
+  find("moment-name").textContent = i === 0 ? "Before any practice" : `After practicing on ${stories} stories`;
+  furthest = Math.max(furthest, MOMENTS[i]);
+  // A response shouldn't send students to a moment that they have already passed.
+  for (const request of document.querySelectorAll<HTMLElement>("[data-until]")) request.hidden = furthest >= Number(request.dataset.until);
+
+  // Nothing from the previous moment may stay on the page while this one loads.
+  if (!opened.has(MOMENTS[i])) {
+    stopWriting(find("young-story"));
+    find("young-answers").replaceChildren();
+    find("moment-status").textContent = "Loading this stage…";
+  }
+  const young = await openCopy(MOMENTS[i]).catch(() => undefined);
+  if (Number(slider.value) !== i) return; // They have moved on.
+  find("moment-status").textContent = young ? "" : "This stage could not be loaded. Click its number to try again.";
+  if (!young) return;
   writeInto(find("young-story"), young, 3);
   const questions = [["Where is Bill?", "garden"], ["Who has the ball?", "Bill"], ["Where is the ball?", "garden"]];
   find("young-answers").replaceChildren(make("tbody", "", ...questions.map(([question, right]) => {
     const said = answer(young, STORY, question);
     const heading = make("th", "", question);
     heading.scope = "row";
-    return make("tr", "", heading, make("td", said === right ? "right" : "wrong", said === right ? `${said} ✓` : `${said} ✗`));
+    return make("tr", "", heading, make("td", said === right ? "right" : "wrong", said === right ? `${said} ✓` : `${said} ✗ (correct: ${right})`));
   })));
 }
 
@@ -286,13 +301,14 @@ function nameWord(numbers: number[], i: number): string {
 }
 
 /** Fills in the numbers that we measured, so that the text stays true if the model is trained again. */
-function fillIn({ surgery, handover }: Findings): void {
+function fillIn({ learning, surgery, handover }: Findings): void {
   const [place, mark] = [handover.carried["the place they go to"][2], handover.carried["the question mark"][2]];
   const lookAt = ({ layer, head }: HeadPart) => percent(rowOf(recording.attention[layer][head], words.length - 1)[garden]);
   const numbers: Record<string, string> = {
     weights: model.grids.reduce((total, { values }) => total + values.length, 0).toLocaleString("en-US"),
     swaps: String(handover.swaps), atPlace: percent(place), atMark: mark < 0.005 ? "none" : percent(mark),
     looks3: lookAt(NOTABLE.onlyLooks), looks8: lookAt(NOTABLE.secondStep),
+    proper: percent(learning.snapshots.find(({ practiced }) => practiced === 5000)!.proper),
     operations: String(surgery.stories / QUESTION_KINDS.length),
   };
   for (const span of document.querySelectorAll<HTMLElement>("[data-number]")) span.textContent = numbers[span.dataset.number!];
@@ -390,12 +406,29 @@ for (const step of steps) {
   }
 }
 
-const milestones = orExplain(fetchMilestones());
-const copies = new Map<number, Promise<Transformer>>([[MOMENTS.at(-1)!, Promise.resolve(model)]]);
+const milestones = await orExplain(fetchMilestones());
+/** The copies that are ready, and those that are still on their way, by how many stories they had practiced on. */
+const opened = new Map<number, Transformer>([[MOMENTS.at(-1)!, model]]);
+const opening = new Map<number, Promise<Transformer>>();
+/** The most practiced copy that the student has gone to. */
+let furthest = 0;
+
 async function openCopy(practiced: number): Promise<Transformer> {
-  const milestone = (await milestones).find((each) => each.practiced === practiced)!;
-  if (!copies.has(practiced)) copies.set(practiced, orExplain(fetchModel(milestone)));
-  return copies.get(practiced)!;
+  if (opened.has(practiced)) return opened.get(practiced)!;
+  if (!opening.has(practiced)) opening.set(practiced, fetchModel(milestones.find((each) => each.practiced === practiced)));
+  try {
+    const copy = await opening.get(practiced)!;
+    opened.set(practiced, copy);
+    return copy;
+  } finally {
+    opening.delete(practiced); // If it failed, the next try starts afresh.
+  }
+}
+
+/** Shows the moment where the slider is, and fetches the others meanwhile, so that the slider moves smoothly. */
+async function startPractice(): Promise<void> {
+  await showMoment(Number(slider.value));
+  for (const practiced of MOMENTS) await openCopy(practiced).catch(() => {}); // It is tried again when someone goes there.
 }
 
 const findings = await fetchFindings();
@@ -405,6 +438,7 @@ const slider = find<HTMLInputElement>("moment");
 slider.max = String(MOMENTS.length - 1);
 slider.value = "0";
 slider.addEventListener("input", () => showMoment(Number(slider.value)));
+find("moments").append(...MOMENTS.map((practiced, i) => button(practiced === 0 ? "Start" : practiced.toLocaleString("en-US"), () => showMoment(i))));
 
 let texts = 0;
 find("write").addEventListener("click", () => writeInto(find("written-story"), model, ++texts));

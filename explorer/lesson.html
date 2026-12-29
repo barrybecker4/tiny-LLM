@@ -168,17 +168,27 @@
       <div class="quiz">
         <p>Make a guess before you touch the slider. What does it learn last?</p>
         <button>To write proper sentences</button><button>To say where Bill is</button><button data-right>To say where the ball is</button>
-        <p class="why">Drag the slider to 5,000 stories. Most of its sentences are proper by then. But are its answers right?</p>
-        <p class="why">Drag the slider to 40,000 stories. By then, it knows where Bill is. What does it still get wrong?</p>
-        <p class="why">Drag the slider to see it happen. Grammar comes first. Then come the questions that take one step, and last
+        <p class="why"><span data-until="5000">Move the slider to 5,000 stories. </span>After 5,000 stories, most of its sentences are proper. But are its
+          answers right by then?</p>
+        <p class="why"><span data-until="40000">Move the slider to 40,000 stories. </span>After 40,000 stories, it knows where Bill is. What does it still get
+          wrong?</p>
+        <p class="why"><span data-until="300000">Move the slider to the end to see it happen. </span>Grammar comes first. Then come the questions that take one step, and last
           the one that takes two.</p>
       </div>
-      <p class="after">We saved copies of the model along the way, so you really are looking at its younger selves. After 40,000 stories, it knows that Bill
-        has the ball and that he is in the garden. But it still looks for the ball in the kitchen!</p>
+      <div class="after">
+        <p>After 40,000 stories, it knows that Bill has the ball and that he is in the garden. But it still looks for the ball in the kitchen!</p>
+        <p>One story can’t show in what order it learned. We know the order from many test stories, which you can see in
+          <a href="learn.html">Watch it learn</a>. For example, after 5,000 stories, <span data-number="proper">88%</span> of the sentences it wrote in our
+          tests were proper, even if the text you see here has a mistake in it.</p>
+      </div>
     </div>
     <div class="try">
+      <p>We saved copies of the model along the way, so you really are looking at its younger selves. Drag the slider, or click a number of
+        stories.</p>
       <label for="moment" id="moment-name"></label>
       <input type="range" id="moment" min="0">
+      <div id="moments" role="group" aria-label="Stories it practiced on"></div>
+      <p id="moment-status" role="status"></p>
       <h3>What it writes after “Ann”</h3>
       <div id="young-story"></div>
       <p class="hint">It chooses each word at random according to its chances. So it can write repeated or impossible events, such as “Kim gave the
