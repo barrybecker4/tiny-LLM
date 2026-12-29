@@ -289,24 +289,23 @@
       <p>Attention shows which positions were matched. To test what those positions carry, we switch parts off. In layer 3, two attention heads
         match from the “?” to the right answer. Head 3 gives “garden” <span data-number="looks3">96%</span> of its attention, and
         head 8 gives it <span data-number="looks8">84%</span>.</p>
-      <p>To find out which one matters, we switch them off, one at a time.</p>
-      <div class="quiz">
-        <p>Without one of them, the model gets the ball wrong. Which one?</p>
-        <button>Head 3</button><button data-right>Head 8</button><button>Both are needed</button>
-        <p class="why">That would make sense, because it looks at the answer the most. But when we switch it off, the model still says “garden”.</p>
-        <p class="why">Without head 8, the model says “kitchen”. Without head 3, hardly anything changes, even though it looks at the answer the most.</p>
-        <p class="why">Then the model would be wrong without either of them. But it can do without one. Which one?</p>
+      <p>Switching a head off stops that head from adding anything to the rows of numbers. Click again to restore it.</p>
+      <p>Head 3 pays the most attention to “garden”. Predict whether switching it off will change the answer, then test it.</p>
+      <div id="predict" class="choices" role="group" aria-label="Your prediction">
+        <button type="button" data-predict="change">Yes — the answer will change</button>
+        <button type="button" data-predict="same">No — still “garden”</button>
       </div>
-      <div class="after">
-        <p>One story could be luck, so we also asked <span data-number="operations">400</span> questions like this about other stories. Without head 8, the model gets
-          more of them wrong, but most are still right. So other parts must be able to do some of its work.</p>
-        <p>Researchers use experiments like this on large models, too: don’t trust what a part seems to do. Switch it off and see.</p>
-      </div>
+      <p id="predict-note" class="hint" hidden></p>
+      <p>One story could be luck, so we also asked <span data-number="operations">400</span> questions like this about other stories. Without head 8, the model gets
+        more of them wrong, but most are still right. So other parts must be able to do some of its work.</p>
+      <p>Researchers use experiments like this on large models, too: don’t trust what a part seems to do. Switch it off and see —
+        including in <a href="surgery.html">Brain surgery</a>, where you can try every part.</p>
     </div>
     <div class="try">
-      <div id="suspects" class="choices" role="group" aria-label="Which head?"></div>
+      <div id="suspects" class="choices" role="group" aria-label="Which head’s attention?"></div>
+      <div id="switches" class="choices" role="group" aria-label="Switch heads off"></div>
       <div class="slot"></div>
-      <div id="operated" class="after"></div>
+      <div id="operated"></div>
       <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/explorer/parts.ts#switchOff">See the code: switching off a part</a></p>
     </div>
   </section>

@@ -388,6 +388,10 @@ dd { margin: 0; }
 .put-back-runs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 22px; }
 #operated { --marker: var(--news); display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px 22px; margin-top: 26px; }
 #operated p { margin-top: 0; font-size: 15px; font-weight: 600; }
+#switches { margin-top: 10px; }
+#switches button[aria-pressed="true"] { text-decoration: line-through; background: color-mix(in srgb, var(--wrong) 14%, var(--page)); border-color: var(--wrong); color: var(--ink); }
+#predict { margin: 10px 0 4px; }
+#predict-note { margin-top: 6px; }
 .both { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 56px; }
 #chatbots .tell { grid-column: 1 / -1; }
 .step ul, .step .try ol:not(#stages) { margin: 6px 0 0; padding-left: 20px; }
