@@ -104,7 +104,7 @@ function drawComparison({ words: { before, after }, at }: Swap): void {
     const space = i === sentences[index][0] || /^[.?]$/.test(WORDS[numbers[i]]) ? "" : " ";
     return i === at ? make("strong", "", space, WORDS[numbers[i]]) : space + WORDS[numbers[i]];
   });
-  find("compared").replaceChildren(...(isChanged ? [["Original", before], ["Changed", after]] as const : []).map(([name, numbers]) =>
+  find("old-and-new").replaceChildren(...(isChanged ? [["Original", before], ["Changed", after]] as const : []).map(([name, numbers]) =>
     make("div", "", make("dt", "", name), make("dd", "", ...sentence(numbers)))));
 }
 

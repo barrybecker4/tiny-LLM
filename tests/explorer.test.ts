@@ -138,7 +138,17 @@ test("the lesson and the network say where to look on a wide and on a narrow scr
   const style = readFileSync(new URL("../explorer/style.css", import.meta.url), "utf8");
   const widthOf = (rule: string) => style.slice(0, style.indexOf(rule)).match(/@media \(max-width: \d+px\)/g)?.at(-1);
   assert.ok(style.includes(".if-wide { display: none; }"));
-  for (const rule of ["#you-first .try { order: -1; }", ".side, .side-panel { display: contents; }"]) assert.equal(widthOf(rule), widthOf(".if-wide { display: none; }"));
+  for (const rule of ["#you-first .try { order: -1; }", ".side-column, .side-panel { display: contents; }"]) assert.equal(widthOf(rule), widthOf(".if-wide { display: none; }"));
+});
+
+test("a part that only one page styles doesn't share its name with another page", () => {
+  // All pages use the same style sheet. The lesson's "compared" once got the style of another page's, and its text overlapped.
+  const style = readFileSync(new URL("../explorer/style.css", import.meta.url), "utf8");
+  const idsOf = (page: string) => [...pageOf(page).matchAll(/ id="([^"]+)"/g)].map(([, id]) => id);
+  const lesson = idsOf("lesson");
+  const shared = TABS.flatMap(idsOf).filter((id) => lesson.includes(id) && new RegExp(`(?<!\\w)#${id}(?![\\w-])`).test(style));
+  // These mean the same thing on the lesson and on the other pages.
+  assert.deepEqual([...new Set(shared)].sort(), ["loading", "stages", "stale", "story"]);
 });
 
 test("every tab points newcomers to the lesson, gives them a task, and leads to the next tab", () => {
