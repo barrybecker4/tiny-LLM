@@ -1,4 +1,4 @@
-// Change the story: changes one name, and follows the news from word to word until it reaches the answer.
+// Change the story: changes one name, and follows the effect of that change from word to word until it reaches the answer.
 
 import { decode, encode, WORDS } from "../model/words.ts";
 import { chancesAfter } from "../model/writer.ts";
@@ -19,7 +19,7 @@ const model = await orExplain(fetchModel());
 const STAGES = ["Before layer 1", ...model.layers.map((_, i) => `After layer ${i + 1}`)];
 let words: number[] = [];
 let swap: Swap | undefined;
-/** For each stage we have tested so far, how much of the news each word carries. */
+/** For each stage we have tested so far, how much of the effect each word carries. */
 let carried: Float64Array[] = [];
 let stage = 0;
 let timer: ReturnType<typeof setInterval> | undefined;
@@ -54,14 +54,17 @@ function change(at: number, name = words[at]): void {
   });
   drawPeople(at, name);
   drawAnswers(changed);
-  const isNews = changed.answers.before !== changed.answers.after;
-  find("journey").hidden = !isNews;
+  const answerMoved = changed.answers.before !== changed.answers.after;
+  find("journey").hidden = !answerMoved;
   find("next").hidden = false;
   find("next").textContent = decode([changed.answers.after]);
-  if (isNews) findCarriers(changed);
+  document.querySelectorAll<HTMLButtonElement>("#story .word").forEach((word, i) => {
+    word.classList.toggle("changed", i === at && name !== words[at]);
+  });
+  if (answerMoved) findCarriers(changed);
   else {
     find("narration").textContent = name === words[at] ? ""
-      : `The answer is still “${decode([changed.answers.after])}”, so there is no news to follow. Try another change.`;
+      : `The answer is still “${decode([changed.answers.after])}”, so there is no effect to follow. Try another change.`;
   }
 }
 
@@ -121,18 +124,21 @@ function show(i: number): void {
   drawJourney(swap);
 }
 
-/** Says which words carry the news. */
+/** Says which words restore the original answer when we put their original numbers back. */
 function describe(numbers: number[], amounts: Float64Array): string {
   const sentences = sentencesOf(numbers);
   const carriers = mostSeen(amounts, 2).filter((i) => amounts[i] >= 0.2)
     .map((i) => `“${WORDS[numbers[i]]}” in sentence ${sentences.findIndex((positions) => positions.includes(i)) + 1} (${percent(amounts[i])})`);
-  return carriers.length === 0 ? "No single word carries much of the news." : `The news is in ${carriers.join(" and ")}.`;
+  if (carriers.length === 0) {
+    return "Substituting any single position had little effect here. The effect may be spread across several positions, so substituting just one isn’t enough.";
+  }
+  return `Restoring the original numbers at ${carriers.join(" and ")} brings the chance of the original answer back.`;
 }
 
 function stop(): void {
   clearInterval(timer);
   timer = undefined;
-  play.textContent = "Follow the news";
+  play.textContent = "Play through the layers";
 }
 
 function start(): void {
@@ -152,22 +158,24 @@ function drawFindings({ news: { carried, swaps }, handover }: Findings): void {
   const table = (shares: Record<Role, number[]>) => shareTable("After layer", ["none", ...model.layers.map((_, i) => String(i + 1))],
     ROLES.map((role) => ({ name: role[0].toUpperCase() + role.slice(1), shares: shares[role] })));
   find("found").append(
-    finding("Where is Ann? The place takes note", `If Ann goes somewhere, the place at the end of that sentence picks up the news `
-      + `in layer 1. After it, the place carries ${percent(person[PLACE][1])} of the news, and the name itself nothing. In layer `
-      + `2, the “?” collects it from there. This fits what we found with brain surgery: one head in layer 1 looks from the place `
-      + `back to the person.`, table(person)),
-    finding("Who has the ball? A small word takes note", `Here the news goes to a word you would never guess: “to”, in “took the `
-      + `ball to”. After layer 1, it carries ${percent(holder[TO][1])}. `
+    finding("Where is Ann? The place takes note", `If Ann goes somewhere, the place at the end of that sentence picks up the effect `
+      + `in layer 1. After it, restoring the original numbers at the place brings back ${percent(person[PLACE][1])} of the original `
+      + `answer’s chance, and restoring only the changed name brings back nothing — that name still has its own numbers. In layer `
+      + `2, the “?” collects the effect from the place. This fits what we found with brain surgery: one head in layer 1 looks from `
+      + `the place back to the person.`, table(person)),
+    finding("Who has the ball? A small word takes note", `Here the effect goes to a word you would never guess: “to”, in “took the `
+      + `ball to”. After layer 1, restoring its original numbers brings back ${percent(holder[TO][1])} of the original answer’s chance. `
       + "Nobody told the model to keep notes there. But at that word, it has just read who took what.", table(holder)),
-    finding("Where is the ball? The news has to wait", `This question takes two steps. After layer 2, the place still carries `
-      + `${percent(thing[PLACE][2])} of the news, and the “?” ${percent(thing[MARK][2])}. The “?” gets it in layer 3, one layer `
-      + `later than for the other questions. By then, the place has found out what was brought there: when we change who gets the `
-      + `ball, ${percent(handover.carried["the place they go to"][2])} of that news is at the place they go to after layer 2, and the “?” has `
-      + `none of it yet.`, table(thing)),
+    finding("Where is the ball? The effect has to wait", `This question takes two steps. After layer 2, restoring the place still `
+      + `brings back ${percent(thing[PLACE][2])} of the original answer’s chance, and restoring the “?” only ${percent(thing[MARK][2])}. `
+      + `The “?” picks the effect up in layer 3, one layer later than for the other questions. By then, the place has found out what `
+      + `was brought there: we also tested ${handover.swaps} other stories, this time changing who received the object. After layer 2, `
+      + `restoring the place where they went brought back ${percent(handover.carried["the place they go to"][2])} of the original `
+      + `answer’s chance, and restoring the “?” brought back none of it yet.`, table(thing)),
   );
   find("measured").textContent = `Each table shows the average of ${swaps} changed stories. In each one, we changed who did `
       + `something, the answer changed, and the model got both `
-    + "stories right. The columns don’t always add up to 100%, because words can also carry the news together.";
+    + "stories right. The columns don’t always add up to 100%, because the effect can also be spread across several positions.";
 }
 
 play.addEventListener("click", () => (timer === undefined ? start() : stop()));

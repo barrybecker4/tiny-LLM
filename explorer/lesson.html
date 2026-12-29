@@ -243,9 +243,9 @@
 
   <section class="step" id="change" data-name="Change the story" data-minutes="3" data-stage="layers">
     <div class="tell">
-      <h2>Change one word</h2>
-      <p>Seeing attention on “garden” is a clue, not proof. Is the model really following the story, or did it get lucky? Let’s change one name.
-        Now <strong>Ann</strong> goes to the garden, and Bill stays where he is.</p>
+      <h2>Change one name</h2>
+      <p>Seeing attention on “garden” is a clue, not proof. Is the model really following the story, or did it get lucky? Let’s change who goes
+        to the garden: <strong>Ann</strong> instead of Bill. Bill stays in the kitchen with the ball.</p>
       <div class="quiz">
         <p>Where is the ball now?</p>
         <button data-right>kitchen</button><button>garden</button>
@@ -253,18 +253,33 @@
         <p class="why">Ann is in the garden now. But does Ann still have the ball? Look at sentence 2.</p>
       </div>
       <div class="after">
-        <p>So the news about that one name must have reached the “?” row. The pink marks show which word’s row carries it after each layer —
-          the same kind of colored row you met when words became numbers.</p>
-        <p>You might expect the “?” to take your two steps: first find out who has the ball, then where that person is. But the news waits
-          at “garden”, and the “?” collects it in layer 3. <strong>The place does the work in advance</strong>, before the question is even asked.</p>
-        <p>We checked this on <span data-number="swaps">144</span> other stories, where we changed who gets the thing. After layer 2, the place where they went held
-          <span data-number="atPlace">98%</span> of that news, and the “?” <span data-number="atMark">none</span>.</p>
+        <p>The model’s answer changes to “kitchen”, so the effect of that changed name must have reached the “?” row — the same kind of
+          colored row you met when words became numbers.</p>
+        <p>How do we find which word’s row carries it? We run the changed story again, but after a layer we copy one word’s 64 numbers
+          back from the original story, then finish. If the chance of “garden” climbs back up, that position was carrying the effect.
+          The pink percentage is how far that put-back restores the original chance — not the model’s confidence, and not a simple
+          comparison of which rows changed.</p>
+        <p>You might expect the “?” to take your two steps: first find out who has the ball, then where that person is. But after layers
+          1 and 2, putting “garden”’s original numbers back restores the original answer. The “?” only picks the effect up in layer 3.
+          <strong>The place does the work in advance</strong>, before the question is even asked.</p>
+        <p>We also tested <span data-number="swaps">144</span> other stories, this time changing who received the object. After layer 2,
+          restoring the original numbers at the place where they went brought back
+          <span data-number="atPlace">98%</span> of the original answer’s chance, and restoring at the “?” brought back
+          <span data-number="atMark">none</span>.</p>
       </div>
     </div>
     <div class="try">
+      <div id="versions" class="choices after" role="group" aria-label="Which story?"></div>
       <div class="slot"></div>
-      <div id="news" class="after"></div>
-      <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/explorer/news.ts#carriersAt">See the code: finding the news</a></p>
+      <div id="swap-answers" class="after ladder"></div>
+      <div id="trace-layers" class="choices after" role="group" aria-label="After which layer?"></div>
+      <p id="trace-note" class="after" aria-live="polite"></p>
+      <p class="key after" id="trace-key">
+        <span class="changed">Blue outline = the name we changed</span>
+        <span class="look">Pink = restoring the original numbers restores the original answer</span>
+      </p>
+      <div id="put-back" class="after"></div>
+      <p><a class="code" href="https://github.com/barrybecker4/tiny-LLM/blob/master/explorer/news.ts#carriersAt">See the code: tracing the changed name</a></p>
     </div>
   </section>
 

@@ -1,4 +1,4 @@
-// Following the news: when we change one name in a story, which words carry that news to the answer?
+// Tracing a changed name: when we change one name in a story, which positions carry that effect to the answer?
 
 import { Grid } from "../model/grid.ts";
 import { lookUp, softmax } from "../model/operations.ts";
@@ -30,25 +30,40 @@ export function swapWord(model: Transformer, before: number[], at: number, word:
 }
 
 /**
- * How much of the news each word carries at one stage, from 0 to 1. To find out, we test the words one at a time.
- * The model reads the changed story, but at this stage we put back the word's row of numbers from the original
- * story. Then the model carries on as usual. If its answer goes back to the original one, this word was
- * carrying the news. If nothing happens, the news was somewhere else.
+ * How much of the effect of the changed name each word carries at one stage, from 0 to 1. To find out, we test
+ * the words one at a time. The model reads the changed story, but at this stage we put back that word's row of
+ * numbers from the original story. Then the model carries on as usual. If the chance of the original answer
+ * moves back toward its original value, this word was carrying the effect. If nothing happens, the effect was
+ * somewhere else — or spread across several positions.
  */
 export function carriersAt(swap: Swap, stage: number): Float64Array {
   const { model, at, words, stages, answers } = swap;
   const carried = new Float64Array(words.after.length);
-  if (answers.before === answers.after) return carried; // The news never reached the answer.
+  if (answers.before === answers.after) return carried; // The change never reached the answer.
   const chanceOfOld = (rows: Grid) => lastChances(model, rows)[answers.before];
   const low = chanceOfOld(stages.after.at(-1)!);
   const high = chanceOfOld(stages.before.at(-1)!);
   // The words before the change can't know about it, because a word only looks back.
   for (let i = at; i < carried.length; i++) {
-    let rows = putBack(stages.after[stage], stages.before[stage], i);
-    for (const layer of model.layers.slice(stage)) rows = layer.process(rows);
-    carried[i] = Math.min(1, Math.max(0, (chanceOfOld(rows) - low) / (high - low)));
+    const chances = lastChances(model, finishAfterPutBack(swap, stage, i));
+    carried[i] = Math.min(1, Math.max(0, (chances[answers.before] - low) / (high - low)));
   }
   return carried;
+}
+
+/**
+ * Finishes the changed story after putting the original numbers back at one position, then returns the chance of
+ * every next word. Used to show the put-back test as three concrete runs.
+ */
+export function chancesAfterPutBack(swap: Swap, stage: number, position: number): Float64Array {
+  return lastChances(swap.model, finishAfterPutBack(swap, stage, position));
+}
+
+/** Runs the remaining layers after putting one original row back into the changed story at this stage. */
+function finishAfterPutBack(swap: Swap, stage: number, position: number): Grid {
+  let rows = putBack(swap.stages.after[stage], swap.stages.before[stage], position);
+  for (const layer of swap.model.layers.slice(stage)) rows = layer.process(rows);
+  return rows;
 }
 
 /** A copy of a grid, except that one row comes from another grid. */
